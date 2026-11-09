@@ -1,0 +1,64 @@
+FLUTTER ?= flutter
+ARGS ?=
+
+.DEFAULT_GOAL := help
+.PHONY: all help doctor pub-get run analyze format format-check test \
+	build-apk build-appbundle build-ios clean download-assets
+
+all: help
+
+help:
+	@echo "Available targets:"
+	@echo "  doctor          Check the Flutter development environment"
+	@echo "  pub-get         Install project dependencies"
+	@echo "  run             Run the app (pass options with ARGS='...')"
+	@echo "  analyze         Run Flutter static analysis"
+	@echo "  format          Format Dart source files"
+	@echo "  format-check    Check Dart formatting without changing files"
+	@echo "  test            Run Flutter tests"
+	@echo "  build-apk       Build an Android APK"
+	@echo "  build-appbundle Build an Android app bundle"
+	@echo "  build-ios       Build the iOS app"
+	@echo "  clean           Remove generated build files"
+	@echo "  download-assets Download and convert exported Figma images"
+
+doctor:
+	$(FLUTTER) doctor
+
+pub-get:
+	$(FLUTTER) pub get
+
+run:
+	$(FLUTTER) run $(ARGS)
+
+analyze:
+	$(FLUTTER) analyze $(ARGS)
+
+format:
+	dart format lib
+
+format-check:
+	dart format --output=none --set-exit-if-changed lib
+
+test:
+	$(FLUTTER) test $(ARGS)
+
+build-apk:
+	$(FLUTTER) build apk $(ARGS)
+
+build-appbundle:
+	$(FLUTTER) build appbundle $(ARGS)
+
+build-ios:
+	$(FLUTTER) build ios $(ARGS)
+
+clean:
+	$(FLUTTER) clean
+
+download-assets:
+	bash tool/download_figma_assets.sh
+
+restart:
+	$(FLUTTER) clean
+	$(FLUTTER) pub get	
+

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:myapp/core/supabase_config.dart';
 import 'package:myapp/core/theme/app_theme.dart';
 import 'package:myapp/routes/app_router.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseConfig.initialize();
   runApp(const SodalisApp());
 }
 

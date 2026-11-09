@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -20,6 +22,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
   Timer? _timer;
   int _secondsLeft = 0;
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -28,19 +31,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _sendLink() {
-    if (_emailController.text.trim().isEmpty) {
-      showInfo(context, 'Masukkan email yang terdaftar.');
+  Future<void> _sendLink() async {
+    final email = _emailController.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      showInfo(context, 'Masukkan alamat email yang valid.');
       return;
     }
-    // TODO(tim auth): panggil API reset password.
-    showInfo(context, 'Link reset password telah dikirim (simulasi).');
-    _timer?.cancel();
-    setState(() => _secondsLeft = 59);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_secondsLeft <= 1) t.cancel();
-      setState(() => _secondsLeft--);
-    });
+    setState(() => _sending = true);
+    try {
+      await AuthService.instance.sendPasswordReset(email);
+      if (!mounted) return;
+      showInfo(context, 'Password reset email sent. Check your inbox.');
+      _timer?.cancel();
+      setState(() => _secondsLeft = 59);
+      _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (_secondsLeft <= 1) t.cancel();
+        if (mounted) setState(() => _secondsLeft--);
+      });
+    } on AuthException catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } on StateError catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -55,7 +69,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
                 child: Column(
                   children: [
-                    Image.asset(AppAssets.forgotPasswordHero, width: 76, height: 88),
+                    Image.asset(
+                      AppAssets.forgotPasswordHero,
+                      width: 76,
+                      height: 88,
+                    ),
                     const SizedBox(height: 16),
                     const Text('Reset Your Password', style: AppText.h2),
                     const SizedBox(height: 8),
@@ -72,34 +90,48 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppSegmented(
-                            options: const ['Student / Borrower', 'Investor / Issuer'],
-                            icons: const [Icons.school_outlined, Icons.account_balance_outlined],
+                            options: const [
+                              'Student / Borrower',
+                              'Investor / Issuer',
+                            ],
+                            icons: const [
+                              Icons.school_outlined,
+                              Icons.account_balance_outlined,
+                            ],
                             selectedIndex: _isInvestor ? 1 : 0,
-                            onChanged: (i) => setState(() => _isInvestor = i == 1),
+                            onChanged: (i) =>
+                                setState(() => _isInvestor = i == 1),
                             height: 48,
                           ),
                           const SizedBox(height: 20),
                           AppTextField(
-                            label: _isInvestor ? 'Registered Email' : 'Registered Campus Email',
+                            label: _isInvestor
+                                ? 'Registered Email'
+                                : 'Registered Campus Email',
                             required: true,
                             labelTrailing: const StatusChip.info(
                               'Identity Bound',
                               icon: Icons.lock_outline,
                             ),
-                            hint: _isInvestor ? 'example@gmail.com' : 'e.g., student@campus.ac.id',
+                            hint: _isInvestor
+                                ? 'example@gmail.com'
+                                : 'e.g., student@campus.ac.id',
                             prefixIcon: Icons.mail_outline,
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.done,
-                            helper: 'Must match the email address submitted during '
+                            helper:
+                                'Must match the email address submitted during '
                                 'Sodalis campus matriculation.',
                           ),
                           const SizedBox(height: 20),
                           AppButton(
-                            label: 'Send Reset Link',
+                            label: _sending ? 'Sending...' : 'Send Reset Link',
                             variant: AppButtonVariant.dark,
                             trailingIcon: Icons.send_outlined,
-                            onPressed: _secondsLeft > 0 ? null : _sendLink,
+                            onPressed: _secondsLeft > 0 || _sending
+                                ? null
+                                : _sendLink,
                           ),
                           if (_secondsLeft > 0) ...[
                             const SizedBox(height: 14),
