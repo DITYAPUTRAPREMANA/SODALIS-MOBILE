@@ -50,3 +50,6 @@ app.*.map.json
 # Folder lokal yang tidak perlu ikut ke repo
 _backup_sebelum_refactor/
 android_lama/
+
+# Ignore all README.md files in the features folder, but not the ones in the root of the features folder
+lib/features/**/README.md

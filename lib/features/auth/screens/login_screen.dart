@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -13,27 +15,35 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _obscure = true;
-  bool _rememberMe = false;
+  bool _sendingCode = false;
 
   @override
   void dispose() {
     _emailController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
-  void _signIn() {
+  Future<void> _signIn() async {
     final email = _emailController.text.trim();
-    if (email.isEmpty || _passwordController.text.isEmpty) {
-      showInfo(context, 'Email dan password wajib diisi.');
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      showInfo(context, 'Masukkan alamat email yang valid.');
       return;
     }
-    // TODO(tim auth): ganti dengan request ke API Auth + simpan JWT.
-    // Sementara: email yang mengandung "invest" masuk ke portal investor.
-    final isInvestor = email.toLowerCase().contains('invest');
-    context.go(isInvestor ? AppRoutes.investorDashboard : AppRoutes.borrowerDashboard);
+
+    setState(() => _sendingCode = true);
+    final request = AuthOtpRequest(email: email);
+    try {
+      await AuthService.instance.requestEmailOtp(request);
+      if (mounted) {
+        context.push(AppRoutes.verifyEmail, extra: request);
+      }
+    } on AuthException catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } on StateError catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } finally {
+      if (mounted) setState(() => _sendingCode = false);
+    }
   }
 
   @override
@@ -51,7 +61,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(22),
-                  child: Image.asset(AppAssets.logoLarge, width: 76, height: 76),
+                  child: Image.asset(
+                    AppAssets.logoLarge,
+                    width: 76,
+                    height: 76,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -64,7 +78,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 2),
-              const Text('Student Loan Mobile Application', style: AppText.bodySm),
+              const Text(
+                'Student Loan Mobile Application',
+                style: AppText.bodySm,
+              ),
               const SizedBox(height: 28),
               AppCard(
                 padding: const EdgeInsets.all(20),
@@ -84,50 +101,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: Icons.alternate_email,
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      label: 'Password',
-                      hint: '••••••••',
-                      prefixIcon: Icons.lock_outline,
-                      controller: _passwordController,
-                      obscureText: _obscure,
                       textInputAction: TextInputAction.done,
                       labelTrailing: AppLink(
                         'Forgot Password?',
                         onTap: () => context.push(AppRoutes.forgotPassword),
                       ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                          size: 20,
-                          color: AppColors.textSubtle,
-                        ),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    InkWell(
-                      onTap: () => setState(() => _rememberMe = !_rememberMe),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            value: _rememberMe,
-                            activeColor: AppColors.primary,
-                            visualDensity: VisualDensity.compact,
-                            onChanged: (v) => setState(() => _rememberMe = v ?? false),
-                          ),
-                          const Text('Remember me', style: AppText.bodySm),
-                        ],
-                      ),
                     ),
                     const SizedBox(height: 12),
                     AppButton(
-                      label: 'Sign In',
+                      label: _sendingCode
+                          ? 'Sending Code...'
+                          : 'Send Sign-In Code',
                       variant: AppButtonVariant.dark,
-                      trailingIcon: Icons.login,
-                      onPressed: _signIn,
+                      trailingIcon: Icons.mark_email_unread_outlined,
+                      onPressed: _sendingCode ? null : _signIn,
                     ),
                   ],
                 ),

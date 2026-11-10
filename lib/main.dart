@@ -5,7 +5,7 @@ import 'package:myapp/core/theme/app_theme.dart';
 import 'package:myapp/features/borrower/services/borrower_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SupabaseConfig.initialize();
   await BorrowerService.instance.init();

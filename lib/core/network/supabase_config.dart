@@ -13,6 +13,13 @@ class SupabaseConfig {
     defaultValue: 'sb_publishable_2HcVXgDfKYU-Got2IjB0jw_O6PU3XhW',
   );
 
+  static const String url = supabaseUrl;
+  static const String publishableKey = supabaseAnonKey;
+  static const String kycBucket = String.fromEnvironment(
+    'SUPABASE_KYC_BUCKET',
+    defaultValue: 'kyc-documents',
+  );
+
   static bool get isConfigured =>
       supabaseAnonKey.isNotEmpty && !supabaseAnonKey.contains('placeholder');
 
