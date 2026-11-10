@@ -38,8 +38,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         // Hitung total cicilan dan sisa tagihan
         final totalCount = allInstallments.length;
         final paidCount = paid.length;
-        final totalAmount = allInstallments.fold<int>(0, (sum, i) => sum + i.amount);
-        final remainingAmount = upcoming.fold<int>(0, (sum, i) => sum + i.amount);
+        final totalAmount = allInstallments.fold<int>(
+          0,
+          (sum, i) => sum + i.amount,
+        );
+        final remainingAmount = upcoming.fold<int>(
+          0,
+          (sum, i) => sum + i.amount,
+        );
         final progress = totalCount > 0 ? (paidCount / totalCount) : 0.0;
 
         return Scaffold(
@@ -57,7 +63,11 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                       children: [
                         const Row(
                           children: [
-                            Icon(Icons.receipt_long_outlined, size: 15, color: AppColors.primary),
+                            Icon(
+                              Icons.receipt_long_outlined,
+                              size: 15,
+                              color: AppColors.primary,
+                            ),
                             SizedBox(width: 6),
                             Text(
                               'REPAYMENT OVERVIEW',
@@ -71,7 +81,10 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        const Text('Payments & Installments', style: AppText.h1),
+                        const Text(
+                          'Payments & Installments',
+                          style: AppText.h1,
+                        ),
                         const SizedBox(height: 4),
                         const Text(
                           'Track upcoming student loan installments and payment history.',
@@ -88,14 +101,25 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                             padding: EdgeInsets.all(20),
                             child: Row(
                               children: [
-                                Icon(Icons.check_circle_outline, color: AppColors.success, size: 32),
+                                Icon(
+                                  Icons.check_circle_outline,
+                                  color: AppColors.success,
+                                  size: 32,
+                                ),
                                 SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text('Semua Cicilan Lunas!', style: AppText.h3),
-                                      Text('Tidak ada tagihan tertunda untuk saat ini.', style: AppText.bodySm),
+                                      Text(
+                                        'Semua Cicilan Lunas!',
+                                        style: AppText.h3,
+                                      ),
+                                      Text(
+                                        'Tidak ada tagihan tertunda untuk saat ini.',
+                                        style: AppText.bodySm,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -113,7 +137,12 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                         const SizedBox(height: 22),
                         Row(
                           children: [
-                            const Expanded(child: Text('Schedule & History', style: AppText.h2)),
+                            const Expanded(
+                              child: Text(
+                                'Schedule & History',
+                                style: AppText.h2,
+                              ),
+                            ),
                             AppLink(
                               'View Loans',
                               onTap: () => context.push(AppRoutes.myLoans),
@@ -167,10 +196,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 }
 
 class _NextPaymentCard extends StatelessWidget {
-  const _NextPaymentCard({
-    required this.installment,
-    required this.onPay,
-  });
+  const _NextPaymentCard({required this.installment, required this.onPay});
 
   final Installment installment;
   final VoidCallback onPay;
@@ -214,7 +240,11 @@ class _NextPaymentCard extends StatelessWidget {
                     ),
                     Text(
                       dueSubtitle,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),
@@ -237,7 +267,11 @@ class _NextPaymentCard extends StatelessWidget {
                     const Text('Amount to Pay', style: white70),
                     Text(
                       formatRupiah(installment.amount),
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),
@@ -248,7 +282,11 @@ class _NextPaymentCard extends StatelessWidget {
                   const Text('Installment', style: white70),
                   Text(
                     '${installment.installmentNumber} of ${installment.totalInstallments}',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                   ),
                 ],
               ),
@@ -267,7 +305,10 @@ class _NextPaymentCard extends StatelessWidget {
                       const Text('Principal Portion', style: white70),
                       Text(
                         formatRupiah(installment.principalAmount),
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ],
                   ),
@@ -279,7 +320,10 @@ class _NextPaymentCard extends StatelessWidget {
                       const Text('Platform / Fee', style: white70),
                       Text(
                         formatRupiah(installment.serviceFee),
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ],
                   ),
@@ -288,7 +332,11 @@ class _NextPaymentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          AppButton(label: 'Pay Now', variant: AppButtonVariant.light, onPressed: onPay),
+          AppButton(
+            label: 'Pay Now',
+            variant: AppButtonVariant.light,
+            onPressed: onPay,
+          ),
           const SizedBox(height: 12),
           const Wrap(
             spacing: 10,
@@ -308,8 +356,18 @@ class _NextPaymentCard extends StatelessWidget {
 
   static String _monthName(int month) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     if (month >= 1 && month <= 12) return months[month - 1];
     return '';
@@ -361,10 +419,15 @@ class _ProgressCard extends StatelessWidget {
                   Text.rich(
                     TextSpan(
                       text: formatRupiah(remainingAmount),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.text),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
                       children: [
                         TextSpan(
-                          text: ' / ${(totalAmount / 1000000).toStringAsFixed(1)}M',
+                          text:
+                              ' / ${(totalAmount / 1000000).toStringAsFixed(1)}M',
                           style: AppText.bodySm,
                         ),
                       ],
@@ -380,11 +443,18 @@ class _ProgressCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('$paidCount of $totalCount installments paid', style: AppText.bodySm),
+                child: Text(
+                  '$paidCount of $totalCount installments paid',
+                  style: AppText.bodySm,
+                ),
               ),
               Text(
                 '$remainingCount remaining',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.text),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
               ),
             ],
           ),
@@ -407,7 +477,9 @@ class _InstallmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusText = item.isPaid ? 'Paid' : (item.isDueSoon ? 'Due Soon' : 'Not Pay');
+    final statusText = item.isPaid
+        ? 'Paid'
+        : (item.isDueSoon ? 'Due Soon' : 'Not Pay');
     final statusChip = switch (statusText) {
       'Not Pay' => StatusChip.danger(statusText),
       'Paid' => StatusChip.success(statusText),
@@ -418,7 +490,11 @@ class _InstallmentTile extends StatelessWidget {
         ? 'Paid ${item.paidDate!.day} ${_monthName(item.paidDate!.month)} ${item.paidDate!.year}'
         : 'Due ${item.dueDate.day} ${_monthName(item.dueDate.month)} ${item.dueDate.year}';
 
-    final noteStr = item.note ?? (item.isPaid ? 'Paid via ${item.paymentMethod ?? 'VA'}' : 'Virtual Account billing scheduled');
+    final noteStr =
+        item.note ??
+        (item.isPaid
+            ? 'Paid via ${item.paymentMethod ?? 'VA'}'
+            : 'Virtual Account billing scheduled');
 
     return AppCard(
       onTap: onTap,
@@ -431,7 +507,9 @@ class _InstallmentTile extends StatelessWidget {
               width: 4,
               decoration: BoxDecoration(
                 color: urgent ? AppColors.error : Colors.transparent,
-                borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(16),
+                ),
               ),
             ),
             Expanded(
@@ -454,17 +532,29 @@ class _InstallmentTile extends StatelessWidget {
                             spacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Text(formatRupiah(item.amount), style: AppText.h3.copyWith(fontSize: 15)),
+                              Text(
+                                formatRupiah(item.amount),
+                                style: AppText.h3.copyWith(fontSize: 15),
+                              ),
                               StatusChip(
                                 item.tag,
-                                background: item.isPaid ? AppColors.successBg : AppColors.surfaceMid,
-                                foreground: item.isPaid ? AppColors.success : AppColors.primary,
+                                background: item.isPaid
+                                    ? AppColors.successBg
+                                    : AppColors.surfaceMid,
+                                foreground: item.isPaid
+                                    ? AppColors.success
+                                    : AppColors.primary,
                                 fontSize: 10,
                               ),
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(dateStr, style: AppText.bodySm.copyWith(color: AppColors.text)),
+                          Text(
+                            dateStr,
+                            style: AppText.bodySm.copyWith(
+                              color: AppColors.text,
+                            ),
+                          ),
                           Text(noteStr, style: AppText.caption),
                         ],
                       ),
@@ -482,8 +572,18 @@ class _InstallmentTile extends StatelessWidget {
 
   static String _monthName(int month) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     if (month >= 1 && month <= 12) return months[month - 1];
     return '';
