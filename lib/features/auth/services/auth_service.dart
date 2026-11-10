@@ -60,26 +60,15 @@ class AuthProfile {
   final String? nim;
   final String? kycDocumentUrl;
 
-  factory AuthProfile.fromBorrowerJson(Map<String, dynamic> json) {
-    return AuthProfile(
-      id: json['user_id'] as String,
-      email: json['email'] as String,
-      role: AuthRole.borrower.value,
-      fullName: json['full_name'] as String,
-      isVerified: json['is_verified'] as bool,
-      nim: json['nim'] as String?,
-    );
-  }
-
-  factory AuthProfile.fromInvestorJson(Map<String, dynamic> json) {
+  factory AuthProfile.fromUserJson(Map<String, dynamic> json, {String? nim}) {
     return AuthProfile(
       id: json['id'] as String,
       email: json['email'] as String,
       role: json['role'] as String,
       fullName: json['full_name'] as String,
-      isVerified: json['is_approved'] as bool,
-      nim: json['nim'] as String?,
-      kycDocumentUrl: json['kyc_document_url'] as String?,
+      isVerified: json['is_verified'] as bool,
+      nim: nim,
+      kycDocumentUrl: json['kyc_document_path'] as String?,
     );
   }
 }
@@ -174,30 +163,25 @@ class AuthService {
     final user = _client.auth.currentUser;
     if (user == null) return null;
 
-    final metadataRole = user.userMetadata?['role'];
-    if (metadataRole == null || metadataRole == AuthRole.borrower.value) {
+    final account = await _client
+        .from('users')
+        .select('id,email,role,full_name,is_verified,phone,kyc_document_path')
+        .eq('id', user.id)
+        .maybeSingle();
+    if (account == null) return null;
+
+    String? nim;
+    if (account['role'] == AuthRole.borrower.value) {
       final borrower = await _client
           .from('borrower_profiles')
-          .select('user_id,email,full_name,nim,is_verified')
+          .select('nim')
           .eq('user_id', user.id)
           .maybeSingle();
-      if (borrower != null) {
-        return AuthProfile.fromBorrowerJson(borrower);
-      }
-      if (metadataRole == AuthRole.borrower.value) return null;
+      if (borrower == null) return null;
+      nim = borrower['nim'] as String?;
     }
 
-    if (metadataRole == null || metadataRole == AuthRole.investor.value) {
-      final investor = await _client
-          .from('users')
-          .select('id,email,role,full_name,nim,kyc_document_url,is_approved')
-          .eq('id', user.id)
-          .maybeSingle();
-      if (investor != null) {
-        return AuthProfile.fromInvestorJson(investor);
-      }
-    }
-    return null;
+    return AuthProfile.fromUserJson(account, nim: nim);
   }
 
   Future<AuthProfile?> refreshApprovalStatus() => currentProfile();
@@ -211,8 +195,11 @@ class AuthService {
     final gpa = draft.role == AuthRole.borrower
         ? double.tryParse(draft.gpa ?? '')
         : null;
-    if (draft.role == AuthRole.borrower && gpa == null) {
-      throw StateError('Enter a valid GPA before completing registration.');
+    if (draft.role == AuthRole.borrower &&
+        (gpa == null || !gpa.isFinite || gpa < 0 || gpa > 4)) {
+      throw StateError(
+        'Enter a GPA between 0 and 4 before completing registration.',
+      );
     }
 
     final bytes = await draft.document.readAsBytes();
@@ -244,41 +231,44 @@ class AuthService {
           ),
         );
 
-    Map<String, dynamic> data;
+    Map<String, dynamic> account;
     try {
-      if (draft.role == AuthRole.borrower) {
-        data = await _client
-            .from('borrower_profiles')
-            .insert({
-              'user_id': user.id,
-              'email': draft.email.trim(),
-              'full_name': draft.fullName,
-              'nim': draft.nim,
-              'gpa': gpa,
-              'is_verified': false,
-            })
-            .select('user_id,email,full_name,nim,is_verified')
-            .single();
-        return AuthProfile.fromBorrowerJson(data);
-      }
-
-      data = await _client
+      account = await _client
           .from('users')
           .insert({
             'id': user.id,
             'email': draft.email.trim(),
             'role': draft.role.value,
             'full_name': draft.fullName,
-            'nim': draft.nim,
-            'kyc_document_url': objectPath,
-            'is_approved': false,
+            'is_verified': false,
+            if (draft.phone != null) 'phone': draft.phone!.trim(),
+            'kyc_document_path': objectPath,
           })
-          .select('id,email,role,full_name,nim,kyc_document_url,is_approved')
+          .select('id,email,role,full_name,is_verified,phone,kyc_document_path')
           .single();
     } on PostgrestException {
       await _client.storage.from(SupabaseConfig.kycBucket).remove([objectPath]);
       rethrow;
     }
-    return AuthProfile.fromInvestorJson(data);
+
+    String? nim;
+    if (draft.role == AuthRole.borrower) {
+      final borrower = await _client
+          .from('borrower_profiles')
+          .insert({
+            'user_id': user.id,
+            'email': draft.email.trim(),
+            'full_name': draft.fullName,
+            'nim': draft.nim?.trim(),
+            'gpa': gpa,
+            'bank_account': draft.bankAccount?.trim(),
+            'is_verified': false,
+          })
+          .select('nim')
+          .single();
+      nim = borrower['nim'] as String?;
+    }
+
+    return AuthProfile.fromUserJson(account, nim: nim);
   }
 }
