@@ -37,7 +37,7 @@ class WaitingVerificationScreen extends StatelessWidget {
         );
         return;
       }
-      if (profile.isApproved) {
+      if (profile.isVerified) {
         context.go(
           profile.role == AuthRole.investor.value
               ? AppRoutes.investorDashboard

@@ -75,7 +75,7 @@ class _BorrowerRegistrationScreenState
       return;
     }
 
-    final request = AuthMagicLinkRequest(
+    final request = AuthOtpRequest(
       email: _email.text.trim(),
       registration: RegistrationDraft(
         role: AuthRole.borrower,
@@ -89,8 +89,8 @@ class _BorrowerRegistrationScreenState
     );
     setState(() => _sendingCode = true);
     try {
-      await AuthService.instance.requestMagicLink(request);
-      if (mounted) context.push(AppRoutes.magicLinkSent, extra: request);
+      await AuthService.instance.requestEmailOtp(request);
+      if (mounted) context.push(AppRoutes.verifyEmail, extra: request);
     } on AuthException catch (error) {
       if (mounted) showInfo(context, error.message);
     } on StateError catch (error) {

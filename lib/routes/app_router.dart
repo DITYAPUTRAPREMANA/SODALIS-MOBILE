@@ -7,7 +7,7 @@ import 'package:myapp/features/auth/screens/forgot_password_screen.dart';
 import 'package:myapp/features/auth/screens/login_screen.dart';
 import 'package:myapp/features/auth/screens/role_selection_screen.dart';
 import 'package:myapp/features/auth/screens/splash_screen.dart';
-import 'package:myapp/features/auth/screens/magic_link_screen.dart';
+import 'package:myapp/features/auth/screens/verify_email_screen.dart';
 import 'package:myapp/features/auth/screens/waiting_verification_screen.dart';
 import 'package:myapp/features/borrower/screens/apply_loan_screen.dart';
 import 'package:myapp/features/borrower/screens/borrower_dashboard_screen.dart';
@@ -32,9 +32,7 @@ class AppRoutes {
   static const forgotPassword = '/forgot-password';
   static const forgotPasswordInvestor = '/forgot-password/investor';
   static const register = '/register';
-  static const magicLinkSent = '/magic-link-sent';
-  static const authCallback = '/auth-callback';
-  static const passwordRecovery = '/password-recovery';
+  static const verifyEmail = '/verify-email';
   static const waitingBorrower = '/waiting-verification/borrower';
   static const waitingInvestor = '/waiting-verification/investor';
   static const verifiedBorrower = '/verified/borrower';
@@ -95,16 +93,16 @@ final GoRouter appRouter = GoRouter(
     final isInvestor = profile.role == AuthRole.investor.value;
     if (!isBorrower && !isInvestor) return AppRoutes.login;
     if (isBorrower && (isInvestorRoute || waitingInvestor)) {
-      return profile.isApproved
+      return profile.isVerified
           ? AppRoutes.borrowerDashboard
           : AppRoutes.waitingBorrower;
     }
     if (isInvestor && (isBorrowerRoute || waitingBorrower)) {
-      return profile.isApproved
+      return profile.isVerified
           ? AppRoutes.investorDashboard
           : AppRoutes.waitingInvestor;
     }
-    if (!profile.isApproved) {
+    if (!profile.isVerified) {
       if (waitingBorrower || waitingInvestor) return null;
       return isBorrower ? AppRoutes.waitingBorrower : AppRoutes.waitingInvestor;
     }
@@ -124,18 +122,16 @@ final GoRouter appRouter = GoRouter(
       const ForgotPasswordScreen(isInvestor: true),
     ),
     _page(AppRoutes.register, const RoleSelectionScreen()),
-    GoRoute(
-      path: AppRoutes.magicLinkSent,
-      builder: (context, state) {
-        final request = state.extra;
-        if (request is! AuthMagicLinkRequest) return const LoginScreen();
-        return MagicLinkSentScreen(request: request);
-      },
-    ),
-    _page(AppRoutes.authCallback, const MagicLinkCallbackScreen()),
-    _page(AppRoutes.passwordRecovery, const PasswordRecoveryScreen()),
     _page(AppRoutes.registerBorrower, const BorrowerRegistrationScreen()),
     _page(AppRoutes.registerInvestor, const InvestorRegistrationScreen()),
+    GoRoute(
+      path: AppRoutes.verifyEmail,
+      builder: (context, state) {
+        final request = state.extra;
+        if (request is! AuthOtpRequest) return const LoginScreen();
+        return VerifyEmailScreen(request: request);
+      },
+    ),
     _page(
       AppRoutes.waitingBorrower,
       const WaitingVerificationScreen(isInvestor: false),

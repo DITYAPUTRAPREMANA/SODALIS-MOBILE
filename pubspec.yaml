@@ -12,8 +12,6 @@ dependencies:
   google_fonts: ^9.0.0
   supabase_flutter: ^2.18.3
   file_picker: ^13.3.2
-  path_provider: ^2.1.6
-
 dev_dependencies:
   flutter_test:
     sdk: flutter

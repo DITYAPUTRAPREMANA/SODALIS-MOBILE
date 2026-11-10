@@ -31,11 +31,11 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     setState(() => _sendingCode = true);
-    final request = AuthMagicLinkRequest(email: email);
+    final request = AuthOtpRequest(email: email);
     try {
-      await AuthService.instance.requestMagicLink(request);
+      await AuthService.instance.requestEmailOtp(request);
       if (mounted) {
-        context.push(AppRoutes.magicLinkSent, extra: request);
+        context.push(AppRoutes.verifyEmail, extra: request);
       }
     } on AuthException catch (error) {
       if (mounted) showInfo(context, error.message);
