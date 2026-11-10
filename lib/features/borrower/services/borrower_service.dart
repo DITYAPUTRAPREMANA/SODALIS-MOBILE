@@ -249,6 +249,16 @@ class BorrowerService extends ChangeNotifier {
         final insertedLoan = await client.from('loans').insert(loanJson).select().single();
         final actualLoan = Loan.fromJson(insertedLoan);
 
+        // Insert installments dengan foreign key actualLoan.id
+        final installmentsJson = generatedInstallments.map((inst) {
+          final j = inst.toJson();
+          j.remove('id');
+          j['loan_id'] = actualLoan.id;
+          return j;
+        }).toList();
+
+        await client.from('loan_installments').insert(installmentsJson);
+
         // Update used limit profile
         final newUsed = _profile.usedLimit + input.amount;
         await client
@@ -266,82 +276,12 @@ class BorrowerService extends ChangeNotifier {
       }
     }
 
-    // Fallback in-memory (hanya simpan pinjaman pending, cicilan baru muncul saat disetujui)
+    // Fallback in-memory
     _loans.insert(0, newLoan);
+    _installments.addAll(generatedInstallments);
     _profile = _profile.copyWith(usedLimit: _profile.usedLimit + input.amount);
     notifyListeners();
     return newLoan;
-  }
-
-  /// Menyetujui pinjaman dan menghasilkan cicilan (installments) di database
-  Future<void> approveLoan(String loanId) async {
-    final client = _supabase;
-    final now = DateTime.now();
-
-    if (client != null && SupabaseConfig.isConfigured) {
-      try {
-        await client
-            .from('loans')
-            .update({'status': 'active', 'updated_at': now.toIso8601String()})
-            .eq('id', loanId);
-
-        final loan = await getLoanById(loanId);
-        if (loan != null) {
-          final installmentsJson = <Map<String, dynamic>>[];
-          for (int i = 1; i <= loan.tenorMonths; i++) {
-            final principal = (loan.amount / loan.tenorMonths).round();
-            final fee = loan.monthlyInstallment - principal;
-            installmentsJson.add({
-              'loan_id': loan.id,
-              'installment_number': i,
-              'total_installments': loan.tenorMonths,
-              'amount': loan.monthlyInstallment,
-              'principal_amount': principal,
-              'service_fee': fee,
-              'due_date': now.add(Duration(days: 30 * i)).toIso8601String().split('T').first,
-              'status': i == 1 ? 'due_soon' : 'pending',
-              'tag': i == 1 ? 'Due Soon' : 'Scheduled',
-              'va_number': '8808 0812 9942 819',
-              'transaction_id': 'TRX-${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}-$i',
-            });
-          }
-          await client.from('loan_installments').insert(installmentsJson);
-        }
-        await refreshAll();
-        return;
-      } catch (e) {
-        debugPrint('[BorrowerService] Error approveLoan: $e');
-        throw Exception('Gagal menyetujui pinjaman: $e');
-      }
-    }
-
-    // Fallback in-memory
-    final idx = _loans.indexWhere((l) => l.id == loanId);
-    if (idx != -1) {
-      final loan = _loans[idx].copyWith(status: 'active', updatedAt: now);
-      _loans[idx] = loan;
-      for (int i = 1; i <= loan.tenorMonths; i++) {
-        final principal = (loan.amount / loan.tenorMonths).round();
-        final fee = loan.monthlyInstallment - principal;
-        _installments.add(
-          Installment(
-            id: 'inst_${now.millisecondsSinceEpoch}_$i',
-            loanId: loan.id,
-            installmentNumber: i,
-            totalInstallments: loan.tenorMonths,
-            amount: loan.monthlyInstallment,
-            principalAmount: principal,
-            serviceFee: fee,
-            dueDate: now.add(Duration(days: 30 * i)),
-            status: i == 1 ? 'due_soon' : 'pending',
-            tag: i == 1 ? 'Due Soon' : 'Scheduled',
-            vaNumber: '8808 0812 9942 819',
-            transactionId: 'TRX-${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}-$i',
-          ),
-        );
-      }
-      notifyListeners();
-    }
   }
 
   // ============================================================================

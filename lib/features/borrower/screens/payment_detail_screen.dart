@@ -71,46 +71,22 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   Widget build(BuildContext context) {
     // Ambil cicilan berikutnya yang belum dibayar atau cicilan pertama
     final unpaid = _service.getNextUnpaidInstallment();
-    final inst = unpaid ?? (_service.currentInstallments.isNotEmpty ? _service.currentInstallments.first : null);
-
-    if (inst == null) {
-      return Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              const TitleTopBar('Payment Details'),
-              Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.receipt_long_outlined, size: 64, color: AppColors.textMuted),
-                        const SizedBox(height: 16),
-                        const Text('Tidak Ada Tagihan Aktif', style: AppText.h2),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Belum ada pinjaman yang disetujui, sehingga belum ada tagihan cicilan.',
-                          textAlign: TextAlign.center,
-                          style: AppText.bodySm,
-                        ),
-                        const SizedBox(height: 24),
-                        AppButton(
-                          label: 'Kembali',
-                          variant: AppButtonVariant.primary,
-                          onPressed: () => safeBack(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final inst =
+        unpaid ??
+        (_service.currentInstallments.isNotEmpty
+            ? _service.currentInstallments.first
+            : Installment(
+                id: 'fallback_inst',
+                loanId: 'fallback_loan',
+                installmentNumber: 4,
+                totalInstallments: 6,
+                amount: 933333,
+                principalAmount: 833333,
+                serviceFee: 100000,
+                dueDate: DateTime.now().add(const Duration(days: 5)),
+                vaNumber: '8808 0812 9942 819',
+                transactionId: 'TRX-20241120-8194',
+              ));
 
     final trxId =
         inst.transactionId ?? 'TRX-${inst.id.substring(0, 8).toUpperCase()}';
