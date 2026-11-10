@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/borrower/models/loan.dart';
+import 'package:myapp/features/borrower/services/borrower_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 class MyLoansScreen extends StatefulWidget {
@@ -12,109 +14,123 @@ class MyLoansScreen extends StatefulWidget {
 }
 
 class _MyLoansScreenState extends State<MyLoansScreen> {
-  static const _filters = ['All (24)', 'Pending Funding (4)', 'Active (18)', 'Paid (2)'];
-  int _filter = 1;
+  final _service = BorrowerService.instance;
+  int _filterIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _service.getLoans();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      bottomNavigationBar: const AppBottomNav.borrower(current: 0),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const PortalHeader(),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                children: [
-                  const Row(
-                    children: [
-                      Expanded(child: Text('My Loans & Status', style: AppText.h1)),
-                      IconBadge(Icons.account_balance, background: AppColors.navy, foreground: Colors.white),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Track active student disbursements, and monthly installment deadlines',
-                    style: AppText.bodySm,
-                  ),
-                  const SizedBox(height: 14),
-                  FilterPills(
-                    options: _filters,
-                    selected: _filter,
-                    onChanged: (i) => setState(() => _filter = i),
-                  ),
-                  const SizedBox(height: 16),
-                  _LoanCard(
-                    initials: 'B1',
-                    name: 'Borrower 1',
-                    subtitle: 'Computer Science • Semester 6',
-                    status: const StatusChip.pending('PENDING'),
-                    tagIcon: Icons.school_outlined,
-                    tag: 'Hardware Grant',
-                    items: const [
-                      InfoItem('AMOUNT NEEDED', 'Rp 5.000.000', valueSize: 15),
-                      InfoItem('TENOR', '12 Months', valueSize: 15),
-                      InfoItem('INSTALLMENT/MO', 'Rp 458.333', valueSize: 15),
-                      InfoItem('PURPOSE', 'Final Thesis Prep', valueSize: 15),
-                    ],
-                    scoreLabel: 'FICO / AI Risk Score',
-                    score: '745',
-                    scoreColor: AppColors.successText,
-                    scoreChip: const StatusChip.success('APPROVED', fontSize: 10),
-                    progress: 0.87,
-                    progressColor: AppColors.success,
-                    button: AppButton(
-                      label: 'View Application Status',
-                      trailingIcon: Icons.arrow_forward,
-                      onPressed: () => context.push(AppRoutes.scoreDetail),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _LoanCard(
-                    initials: 'B2',
-                    name: 'Borrower 2',
-                    subtitle: 'Economics & Business • Semester 4',
-                    status: const StatusChip.success('ACTIVE'),
-                    tagIcon: Icons.storefront_outlined,
-                    tag: 'Commercial Practice',
-                    items: const [
-                      InfoItem('FUNDED AMOUNT', 'Rp 8.000.000', valueSize: 15),
-                      InfoItem('TENOR', '24 Months', valueSize: 15),
-                      InfoItem('MONTHLY RETURN', 'Rp 366.667', valueSize: 15),
-                      InfoItem('REPAID TO DATE', '6 of 24 Mo', valueSize: 15, valueColor: AppColors.successText),
-                    ],
-                    scoreLabel: 'FICO Score Rating',
-                    score: '680',
-                    scoreColor: Color(0xFFC2410C),
-                    scoreChip: const StatusChip.pending('CONSIDERED', fontSize: 10),
-                    progress: 0.72,
-                    progressColor: AppColors.warning,
-                    button: AppButton(
-                      label: 'Pay Installment (Rp 366.667)',
-                      icon: Icons.payments_outlined,
-                      onPressed: () => context.push(AppRoutes.paymentDetail),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const AppCard(
-                    gradient: AppColors.darkCardGradient,
-                    child: Row(
+    return ListenableBuilder(
+      listenable: _service,
+      builder: (context, _) {
+        final allLoans = _service.currentLoans;
+        final pendingLoans = allLoans.where((l) => l.isPending).toList();
+        final activeLoans = allLoans.where((l) => l.isActive).toList();
+        final paidLoans = allLoans.where((l) => l.isPaid).toList();
+
+        final filterLabels = [
+          'All (${allLoans.length})',
+          'Pending Funding (${pendingLoans.length})',
+          'Active (${activeLoans.length})',
+          'Paid (${paidLoans.length})',
+        ];
+
+        List<Loan> displayedLoans;
+        switch (_filterIndex) {
+          case 1:
+            displayedLoans = pendingLoans;
+            break;
+          case 2:
+            displayedLoans = activeLoans;
+            break;
+          case 3:
+            displayedLoans = paidLoans;
+            break;
+          default:
+            displayedLoans = allLoans;
+        }
+
+        return Scaffold(
+          bottomNavigationBar: const AppBottomNav.borrower(current: 0),
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                const PortalHeader(),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () => _service.getLoans(),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                       children: [
-                        IconBadge(Icons.shield_outlined, background: Color(0x26FFFFFF), foreground: Colors.white),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '100% Protected by OJK',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+                        const Row(
+                          children: [
+                            Expanded(child: Text('My Loans & Status', style: AppText.h1)),
+                            IconBadge(Icons.account_balance, background: AppColors.navy, foreground: Colors.white),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Track active student disbursements, and monthly installment deadlines',
+                          style: AppText.bodySm,
+                        ),
+                        const SizedBox(height: 14),
+                        FilterPills(
+                          options: filterLabels,
+                          selected: _filterIndex,
+                          onChanged: (i) => setState(() => _filterIndex = i),
+                        ),
+                        const SizedBox(height: 16),
+                        if (displayedLoans.isEmpty)
+                          AppCard(
+                            padding: const EdgeInsets.all(28),
+                            child: Center(
+                              child: Column(
+                                children: [
+                                  const Icon(Icons.inbox_outlined, size: 48, color: AppColors.textMuted),
+                                  const SizedBox(height: 12),
+                                  const Text('Tidak ada pinjaman dalam kategori ini.', style: AppText.bodySm),
+                                  const SizedBox(height: 16),
+                                  AppButton(
+                                    label: 'Ajukan Pinjaman Baru',
+                                    height: 42,
+                                    onPressed: () => context.push(AppRoutes.applyLoan),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                'Disbursements execution by OJK',
-                                style: TextStyle(fontSize: 12, color: AppColors.textOnDark),
+                            ),
+                          )
+                        else
+                          for (int idx = 0; idx < displayedLoans.length; idx++) ...[
+                            _buildDynamicLoanCard(context, displayedLoans[idx], idx + 1),
+                            const SizedBox(height: 14),
+                          ],
+                        const SizedBox(height: 16),
+                        const AppCard(
+                          gradient: AppColors.darkCardGradient,
+                          child: Row(
+                            children: [
+                              IconBadge(Icons.shield_outlined, background: Color(0x26FFFFFF), foreground: Colors.white),
+                              SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '100% Protected by OJK',
+                                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+                                    ),
+                                    Text(
+                                      'Disbursements execution by OJK regulated escrow',
+                                      style: TextStyle(fontSize: 12, color: AppColors.textOnDark),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -122,12 +138,95 @@ class _MyLoansScreenState extends State<MyLoansScreen> {
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDynamicLoanCard(BuildContext context, Loan loan, int index) {
+    final statusChip = loan.isActive
+        ? const StatusChip.success('ACTIVE')
+        : (loan.isPaid
+            ? const StatusChip(
+                'PAID OFF',
+                background: AppColors.successBg,
+                foreground: AppColors.success,
+              )
+            : const StatusChip.pending('PENDING'));
+
+    final tagIcon = loan.purpose.toLowerCase().contains('hardware') || loan.purpose.toLowerCase().contains('laptop')
+        ? Icons.laptop_mac
+        : (loan.purpose.toLowerCase().contains('thesis')
+            ? Icons.school_outlined
+            : Icons.receipt_long);
+
+    final isHardwareOrStudy = loan.purpose;
+
+    final infoItems = <InfoItem>[
+      InfoItem(
+        loan.isActive ? 'FUNDED AMOUNT' : 'AMOUNT NEEDED',
+        formatRupiah(loan.amount),
+        valueSize: 15,
       ),
+      InfoItem('TENOR', '${loan.tenorMonths} Months', valueSize: 15),
+      InfoItem('INSTALLMENT/MO', formatRupiah(loan.monthlyInstallment), valueSize: 15),
+      if (loan.isActive)
+        InfoItem(
+          'REPAID TO DATE',
+          '${loan.repaidInstallments} of ${loan.tenorMonths} Mo',
+          valueSize: 15,
+          valueColor: AppColors.successText,
+        )
+      else
+        InfoItem('PURPOSE', loan.purpose, valueSize: 15),
+    ];
+
+    Widget actionButton;
+    if (loan.isActive) {
+      actionButton = AppButton(
+        label: 'Pay Installment (${formatRupiah(loan.monthlyInstallment)})',
+        icon: Icons.payments_outlined,
+        onPressed: () => context.push(AppRoutes.paymentDetail),
+      );
+    } else if (loan.isPaid) {
+      actionButton = const AppButton(
+        label: 'Loan Fully Repaid',
+        variant: AppButtonVariant.soft,
+        icon: Icons.check_circle,
+        onPressed: null,
+      );
+    } else {
+      actionButton = AppButton(
+        label: 'View Application Status',
+        trailingIcon: Icons.arrow_forward,
+        onPressed: () => context.push(AppRoutes.scoreDetail),
+      );
+    }
+
+    return _LoanCard(
+      initials: 'B$index',
+      name: loan.borrowerName,
+      subtitle: '${loan.major} • ${loan.loanCode}',
+      status: statusChip,
+      tagIcon: tagIcon,
+      tag: isHardwareOrStudy,
+      items: infoItems,
+      scoreLabel: 'FICO / AI Risk Score',
+      score: '${loan.aiScore}',
+      scoreColor: loan.aiScore >= 740 ? AppColors.successText : const Color(0xFFC2410C),
+      scoreChip: StatusChip(
+        loan.aiScore >= 740 ? 'APPROVED' : 'CONSIDERED',
+        background: loan.aiScore >= 740 ? AppColors.successBg : AppColors.surfaceHigh,
+        foreground: loan.aiScore >= 740 ? AppColors.successText : AppColors.warning,
+        fontSize: 10,
+      ),
+      progress: loan.progress > 0 ? loan.progress : 0.85,
+      progressColor: loan.isPaid ? AppColors.success : (loan.isActive ? AppColors.primary : AppColors.warning),
+      button: actionButton,
     );
   }
 }
@@ -168,11 +267,11 @@ class _LoanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InitialsAvatar(initials),
               const SizedBox(width: 12),
@@ -180,14 +279,9 @@ class _LoanCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(name, style: AppText.h3.copyWith(fontSize: 17)),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.verified_outlined, size: 17, color: AppColors.primary),
-                      ],
-                    ),
-                    Text(subtitle, style: AppText.bodySm),
+                    Text(name, style: AppText.h3),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: AppText.caption),
                   ],
                 ),
               ),
@@ -196,40 +290,40 @@ class _LoanCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           AppTile(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            color: AppColors.surfaceMid,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                Icon(tagIcon, size: 17, color: AppColors.navy),
+                Icon(tagIcon, size: 16, color: AppColors.primary),
                 const SizedBox(width: 8),
-                Text(
-                  tag,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.navy),
-                ),
+                Expanded(child: Text(tag, style: AppText.body.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary))),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          InfoGrid(items: items, separate: true, labelStyle: AppText.label.copyWith(fontSize: 10.5)),
+          const SizedBox(height: 14),
+          InfoGrid(items: items),
           const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  scoreLabel,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.text),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(scoreLabel, style: AppText.label),
+                    const SizedBox(height: 2),
+                    Text(
+                      score,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: scoreColor),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                score,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: scoreColor),
-              ),
-              const SizedBox(width: 6),
               scoreChip,
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           ProgressLine(value: progress, color: progressColor),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           button,
         ],
       ),

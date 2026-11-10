@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'package:myapp/core/network/supabase_config.dart';
 import 'package:myapp/core/theme/app_theme.dart';
+import 'package:myapp/features/borrower/services/borrower_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseConfig.initialize();
+  await BorrowerService.instance.init();
   runApp(const SodalisApp());
 }
 

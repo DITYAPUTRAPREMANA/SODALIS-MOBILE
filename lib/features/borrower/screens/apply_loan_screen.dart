@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/borrower/models/ai_scoring.dart';
+import 'package:myapp/features/borrower/services/borrower_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 class ApplyLoanScreen extends StatefulWidget {
@@ -20,6 +22,14 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
   static const _tenors = [3, 6, 12, 24];
 
   final _amountController = TextEditingController(text: formatRupiah(5000000, withSymbol: false));
+  final _majorController = TextEditingController(text: 'Computer Science');
+  final _paymentHistoryController = TextEditingController(text: '12');
+  final _parentalIncomeController = TextEditingController(text: '7.500.000');
+  final _sksController = TextEditingController(text: '21');
+  final _attendanceController = TextEditingController(text: '96');
+  final _gpaController = TextEditingController(text: '3.78');
+  final _dependentsController = TextEditingController(text: '2');
+
   int _amount = 5000000;
   int _tenor = 6;
   String _purpose = 'Tuition Fee / UKT Semester';
@@ -32,6 +42,13 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
   @override
   void dispose() {
     _amountController.dispose();
+    _majorController.dispose();
+    _paymentHistoryController.dispose();
+    _parentalIncomeController.dispose();
+    _sksController.dispose();
+    _attendanceController.dispose();
+    _gpaController.dispose();
+    _dependentsController.dispose();
     super.dispose();
   }
 
@@ -51,7 +68,29 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
       showInfo(context, 'Nominal pinjaman harus antara Rp 1 juta dan Rp 25 juta.');
       return;
     }
-    // TODO(tim borrower): kirim payload ke FastAPI scoring engine.
+
+    final input = AiScoringInput(
+      amount: _amount,
+      tenor: _tenor,
+      purpose: _purpose,
+      major: _majorController.text.trim().isEmpty ? 'Computer Science' : _majorController.text.trim(),
+      homeOwnership: _home,
+      parentJob: _parentJob,
+      residenceType: _residence,
+      previousLoan: _previousLoan,
+      workingStudent: _workingStudent,
+      paymentHistoryMonths: int.tryParse(_paymentHistoryController.text.trim()) ?? 12,
+      parentalIncome: parseRupiah(_parentalIncomeController.text),
+      sks: int.tryParse(_sksController.text.trim()) ?? 21,
+      attendance: double.tryParse(_attendanceController.text.trim()) ?? 96.0,
+      gpa: double.tryParse(_gpaController.text.trim()) ?? 3.78,
+      dependents: int.tryParse(_dependentsController.text.trim()) ?? 2,
+    );
+
+    final scoreResult = BorrowerService.instance.calculateScore(input);
+    BorrowerService.instance.draftInput = input;
+    BorrowerService.instance.draftScoreResult = scoreResult;
+
     context.push(AppRoutes.scoreDetail);
   }
 
@@ -143,10 +182,10 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
                           onChanged: (v) => setState(() => _purpose = v),
                         ),
                         const SizedBox(height: 18),
-                        const AppTextField(
+                        AppTextField(
                           label: 'Major / Faculty',
                           required: true,
-                          initialValue: 'Computer Science',
+                          controller: _majorController,
                           hint: 'Computer Science',
                         ),
                       ],
@@ -237,14 +276,14 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
                         const SizedBox(height: 16),
                         AppTextField(
                           label: 'Payment History (months)',
-                          initialValue: '12',
+                          controller: _paymentHistoryController,
                           keyboardType: TextInputType.number,
                           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                         ),
                         const SizedBox(height: 16),
                         AppTextField(
                           label: 'Parental Income / Month',
-                          initialValue: '7.500.000',
+                          controller: _parentalIncomeController,
                           prefixText: 'Rp   ',
                           keyboardType: TextInputType.number,
                           inputFormatters: [ThousandsSeparatorFormatter()],
@@ -258,7 +297,7 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
                             Expanded(
                               child: AppTextField(
                                 label: 'SKS (18–24)',
-                                initialValue: '21',
+                                controller: _sksController,
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                               ),
@@ -267,7 +306,7 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
                             Expanded(
                               child: AppTextField(
                                 label: 'Attendance (%)',
-                                initialValue: '96',
+                                controller: _attendanceController,
                                 suffixText: '%',
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -279,10 +318,10 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: AppTextField(
                                 label: 'Grade Average (IPK)',
-                                labelTrailing: Text(
+                                labelTrailing: const Text(
                                   '★ High Honor',
                                   style: TextStyle(
                                     fontSize: 10.5,
@@ -290,15 +329,15 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
                                     color: AppColors.successText,
                                   ),
                                 ),
-                                initialValue: '3.78',
-                                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                                controller: _gpaController,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: AppTextField(
                                 label: 'Dependents',
-                                initialValue: '2',
+                                controller: _dependentsController,
                                 keyboardType: TextInputType.number,
                                 textInputAction: TextInputAction.done,
                                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],

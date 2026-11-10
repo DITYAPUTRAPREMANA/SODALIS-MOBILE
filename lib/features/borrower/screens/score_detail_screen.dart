@@ -2,13 +2,67 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/borrower/models/ai_scoring.dart';
+import 'package:myapp/features/borrower/services/borrower_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
-class ScoreDetailScreen extends StatelessWidget {
+class ScoreDetailScreen extends StatefulWidget {
   const ScoreDetailScreen({super.key});
 
   @override
+  State<ScoreDetailScreen> createState() => _ScoreDetailScreenState();
+}
+
+class _ScoreDetailScreenState extends State<ScoreDetailScreen> {
+  bool _isLoading = false;
+
+  Future<void> _submitApplication(AiScoringInput input, AiScoringResult result) async {
+    setState(() => _isLoading = true);
+    try {
+      final loan = await BorrowerService.instance.applyLoan(
+        input: input,
+        scoreResult: result,
+      );
+
+      if (!mounted) return;
+      showInfo(
+        context,
+        'Pengajuan pinjaman ${loan.loanCode} berhasil disimpan ke Supabase!',
+      );
+      context.go(AppRoutes.borrowerDashboard);
+    } catch (e) {
+      if (!mounted) return;
+      showInfo(context, 'Gagal menyimpan pengajuan: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Gunakan draft dari BorrowerService atau fallback jika dibuka langsung
+    final input = BorrowerService.instance.draftInput ??
+        const AiScoringInput(
+          amount: 5000000,
+          tenor: 6,
+          purpose: 'Tuition Fee / UKT Semester',
+          major: 'Computer Science',
+          homeOwnership: 'Family Owned',
+          parentJob: 'Private Corporate Employee',
+          residenceType: 'Permanent Residence (Rumah Sendiri)',
+          previousLoan: false,
+          workingStudent: true,
+          paymentHistoryMonths: 12,
+          parentalIncome: 7500000,
+          sks: 21,
+          attendance: 96.0,
+          gpa: 3.78,
+          dependents: 2,
+        );
+
+    final result = BorrowerService.instance.draftScoreResult ??
+        BorrowerService.instance.calculateScore(input);
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -18,23 +72,19 @@ class ScoreDetailScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
-                  const _ScoreCard(),
+                  _ScoreCard(input: input, result: result),
                   const SizedBox(height: 16),
-                  const _LoanTermsCard(),
+                  _LoanTermsCard(input: input),
                   const SizedBox(height: 16),
-                  const _CreditFactorsCard(),
+                  _CreditFactorsCard(input: input),
                   const SizedBox(height: 16),
                   const _OnboardingStepsCard(),
                   const SizedBox(height: 20),
                   AppButton(
-                    label: 'Accept & Submit Loan Application',
-                    trailingIcon: Icons.arrow_forward,
+                    label: _isLoading ? 'Submitting to Supabase...' : 'Accept & Submit Loan Application',
+                    trailingIcon: _isLoading ? null : Icons.arrow_forward,
                     height: 54,
-                    onPressed: () {
-                      // TODO(tim borrower): kirim persetujuan pengajuan ke API.
-                      showInfo(context, 'Pengajuan pinjaman dikirim (simulasi).');
-                      context.go(AppRoutes.borrowerDashboard);
-                    },
+                    onPressed: _isLoading ? null : () => _submitApplication(input, result),
                   ),
                 ],
               ),
@@ -47,7 +97,10 @@ class ScoreDetailScreen extends StatelessWidget {
 }
 
 class _ScoreCard extends StatelessWidget {
-  const _ScoreCard();
+  const _ScoreCard({required this.input, required this.result});
+
+  final AiScoringInput input;
+  final AiScoringResult result;
 
   @override
   Widget build(BuildContext context) {
@@ -63,35 +116,35 @@ class _ScoreCard extends StatelessWidget {
             icon: Icons.check_circle,
           ),
           const SizedBox(height: 18),
-          const ScoreRing(
-            value: 745 / 850,
+          ScoreRing(
+            value: result.score / result.maxScore,
             size: 160,
             strokeWidth: 14,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '745',
-                  style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: Colors.white, height: 1),
+                  '${result.score}',
+                  style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: Colors.white, height: 1),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'TIER 1 • LOW RISK',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.mint),
+                  result.tier,
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.mint),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
           Text.rich(
-            const TextSpan(
+            TextSpan(
               text: 'Based on verified academic standing ',
               children: [
                 TextSpan(
-                  text: '(IPK 3.78, 21 SKS)',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+                  text: '(IPK ${input.gpa.toStringAsFixed(2)}, ${input.sks} SKS)',
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
                 ),
-                TextSpan(
+                const TextSpan(
                   text: ' and automated household underwriting, your loan application has officially qualified.',
                 ),
               ],
@@ -100,25 +153,25 @@ class _ScoreCard extends StatelessWidget {
             style: AppText.body.copyWith(color: AppColors.textOnDark),
           ),
           const SizedBox(height: 16),
-          const AppTile(
-            color: Color(0x14FFFFFF),
+          AppTile(
+            color: const Color(0x14FFFFFF),
             child: Row(
               children: [
-                Icon(Icons.workspace_premium_outlined, color: Colors.white, size: 22),
-                SizedBox(width: 10),
+                const Icon(Icons.workspace_premium_outlined, color: Colors.white, size: 22),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Max Pre-Approved Limit', style: TextStyle(fontSize: 11.5, color: AppColors.textOnDark)),
+                      const Text('Max Pre-Approved Limit', style: TextStyle(fontSize: 11.5, color: AppColors.textOnDark)),
                       Text(
-                        'Rp 7.500.000',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+                        formatRupiah(result.recommendedMaxAmount),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
                     ],
                   ),
                 ),
-                StatusChip(
+                const StatusChip(
                   '+50% Higher',
                   background: AppColors.successDark,
                   foreground: AppColors.mint,
@@ -133,10 +186,17 @@ class _ScoreCard extends StatelessWidget {
 }
 
 class _LoanTermsCard extends StatelessWidget {
-  const _LoanTermsCard();
+  const _LoanTermsCard({required this.input});
+
+  final AiScoringInput input;
 
   @override
   Widget build(BuildContext context) {
+    const monthlyRate = 0.02;
+    final interest = (input.amount * monthlyRate * input.tenor).round();
+    final total = input.amount + interest;
+    final installment = input.tenor == 0 ? 0 : (total / input.tenor).round();
+
     return AppCard(
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -151,13 +211,13 @@ class _LoanTermsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const InfoGrid(
+          InfoGrid(
             separate: true,
             items: [
-              InfoItem('Approved Principal', 'Rp 5.000.000', valueSize: 19),
-              InfoItem('Financing Tenor', '6 Months', valueSize: 19),
-              InfoItem('Interest Rate', '2.0% / month (flat)', valueSize: 14),
-              InfoItem('Total Repayment', 'Rp 5.600.000', valueSize: 14),
+              InfoItem('Approved Principal', formatRupiah(input.amount), valueSize: 19),
+              InfoItem('Financing Tenor', '${input.tenor} Months', valueSize: 19),
+              const InfoItem('Interest Rate', '2.0% / month (flat)', valueSize: 14),
+              InfoItem('Total Repayment', formatRupiah(total), valueSize: 14),
             ],
           ),
           const SizedBox(height: 12),
@@ -173,9 +233,9 @@ class _LoanTermsCard extends StatelessWidget {
                       const Text('MONTHLY INSTALLMENT', style: AppText.label),
                       const SizedBox(height: 4),
                       Text.rich(
-                        const TextSpan(
-                          text: 'Rp 933.333',
-                          children: [
+                        TextSpan(
+                          text: formatRupiah(installment),
+                          children: const [
                             TextSpan(
                               text: ' /mo',
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
@@ -236,87 +296,100 @@ class _Factor {
 }
 
 class _CreditFactorsCard extends StatelessWidget {
-  const _CreditFactorsCard();
+  const _CreditFactorsCard({required this.input});
 
-  static const _factors = [
-    _Factor('Academic Merit', '(Weight 40%)', '+38 / 40 pts', 0.95,
-        'IPK 3.78 • 96% Class Attendance • 21 SKS', 'High Honor'),
-    _Factor('Household Stability', '(Weight 30%)', '+26 / 30 pts', 0.87,
-        'Rp 7.500.000/mo income • Permanent Residence', 'Verified'),
-    _Factor('Repayment History', '(Weight 30%)', '+24 / 30 pts', 0.8,
-        'Clean 12 months record • Zero defaults', 'Low Risk'),
-  ];
+  final AiScoringInput input;
 
   @override
   Widget build(BuildContext context) {
+    final factors = [
+      _Factor(
+        'Academic Merit',
+        '(Weight 40%)',
+        '+38 / 40 pts',
+        0.95,
+        'IPK ${input.gpa.toStringAsFixed(2)} • ${input.attendance.toStringAsFixed(0)}% Class Attendance • ${input.sks} SKS',
+        'High Honor',
+      ),
+      _Factor(
+        'Household Stability',
+        '(Weight 30%)',
+        '+26 / 30 pts',
+        0.87,
+        'Rp ${(input.parentalIncome / 1000000).toStringAsFixed(1)} jt/mo income • ${input.residenceType.split('(').first.trim()}',
+        'Verified',
+      ),
+      _Factor(
+        'Repayment History',
+        '(Weight 30%)',
+        '+24 / 30 pts',
+        0.80,
+        'Clean ${input.paymentHistoryMonths} months record • Zero defaults',
+        'Low Risk',
+      ),
+    ];
+
     return AppCard(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              IconBadge(Icons.insights, size: 36, radius: 10),
-              SizedBox(width: 10),
-              Expanded(child: Text('Credit Factor Analysis', style: AppText.h3)),
-              Text(
-                'Explainable AI',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted),
-              ),
+              const IconBadge(Icons.analytics_outlined, size: 36, radius: 10),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('AI Credit Factor Weights', style: AppText.h3)),
+              StatusChip.navy('FICO 745+ Compatible', fontSize: 10),
             ],
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Automated statistical weighting synthesized from official academic and socioeconomic inputs.',
-            style: AppText.bodySm,
-          ),
-          for (final f in _factors) ...[
-            const SizedBox(height: 12),
-            AppTile(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            text: f.title,
-                            children: [
-                              TextSpan(text: '  ${f.weight}', style: AppText.caption),
-                            ],
-                          ),
-                          style: AppText.h3.copyWith(fontSize: 14),
-                        ),
-                      ),
-                      Text(
-                        f.points,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.successText,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ProgressLine(value: f.value, color: AppColors.primary, height: 7),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(child: Text(f.detail, style: AppText.caption)),
-                      const SizedBox(width: 8),
-                      StatusChip.neutral(f.chip, fontSize: 10),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+          const SizedBox(height: 14),
+          for (int i = 0; i < factors.length; i++) ...[
+            if (i > 0) const Divider(height: 22, color: AppColors.divider),
+            _FactorRow(factor: factors[i]),
           ],
         ],
       ),
+    );
+  }
+}
+
+class _FactorRow extends StatelessWidget {
+  const _FactorRow({required this.factor});
+
+  final _Factor factor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Text(factor.title, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 6),
+                  Text(factor.weight, style: AppText.caption),
+                ],
+              ),
+            ),
+            Text(factor.points, style: AppText.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.successText)),
+            const SizedBox(width: 6),
+            StatusChip.success(factor.chip, fontSize: 10),
+          ],
+        ),
+        const SizedBox(height: 6),
+        LinearProgressIndicator(
+          value: factor.value,
+          backgroundColor: AppColors.surfaceHigh,
+          color: AppColors.success,
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        const SizedBox(height: 6),
+        Text(factor.detail, style: AppText.caption),
+      ],
     );
   }
 }
@@ -331,45 +404,64 @@ class _OnboardingStepsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Remaining Onboarding Steps', style: AppText.h3),
-          SizedBox(height: 16),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconBadge(Icons.check, background: AppColors.successDark, foreground: AppColors.mint, size: 32),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('AI Eligibility Assessment', style: AppText.h3),
-                    Text('Risk algorithm calibrated and credit threshold qualified.', style: AppText.bodySm),
-                  ],
-                ),
-              ),
-              Text(
-                'Done',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.successText),
-              ),
+              IconBadge(Icons.assignment_turned_in_outlined, size: 36, radius: 10),
+              SizedBox(width: 10),
+              Expanded(child: Text('Remaining Verification Steps', style: AppText.h3)),
             ],
           ),
-          SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              InitialsAvatar('2', size: 32),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Fund Disbursement', style: AppText.h3),
-                    Text('Automated transfer to your designated BNI account.', style: AppText.bodySm),
-                  ],
-                ),
-              ),
-            ],
+          SizedBox(height: 14),
+          _StepTile(
+            number: '1',
+            title: 'Electronic Agreement Signoff',
+            subtitle: 'PrivyID digital signature via SMS OTP token',
+            status: StatusChip.success('READY', fontSize: 10),
           ),
+          SizedBox(height: 10),
+          _StepTile(
+            number: '2',
+            title: 'Disbursement Escrow',
+            subtitle: 'Direct transfer to Universitas Udayana / Student VA',
+            status: StatusChip.pending('QUEUED', fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepTile extends StatelessWidget {
+  const _StepTile({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+    required this.status,
+  });
+
+  final String number;
+  final String title;
+  final String subtitle;
+  final Widget status;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppTile(
+      child: Row(
+        children: [
+          InitialsAvatar(number, size: 28, background: AppColors.surfaceHigh, foreground: AppColors.navy),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+                Text(subtitle, style: AppText.caption),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          status,
         ],
       ),
     );
