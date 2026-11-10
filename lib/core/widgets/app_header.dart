@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/theme/app_colors.dart';
 import 'package:myapp/core/theme/app_text_styles.dart';
 import 'package:myapp/core/utils/app_assets.dart';
+import 'package:myapp/core/widgets/app_feedback.dart';
 import 'package:myapp/core/widgets/app_status.dart';
+import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 /// Header di halaman dashboard: logo, badge BORROWER/INVESTOR, lonceng, foto.
@@ -11,6 +15,15 @@ class PortalHeader extends StatelessWidget {
   const PortalHeader({super.key, this.isInvestor = false});
 
   final bool isInvestor;
+
+  Future<void> _signOut(BuildContext context) async {
+    try {
+      await AuthService.instance.signOut();
+      if (context.mounted) context.go(AppRoutes.login);
+    } on AuthException catch (error) {
+      if (context.mounted) showInfo(context, error.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +57,10 @@ class PortalHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.navy,
                       borderRadius: BorderRadius.circular(4),
@@ -69,7 +85,14 @@ class PortalHeader extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          Image.asset(AppAssets.headerActions, width: 78, height: 36),
+          PopupMenuButton<String>(
+            tooltip: 'Account options',
+            onSelected: (_) => _signOut(context),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'signOut', child: Text('Sign out')),
+            ],
+            child: Image.asset(AppAssets.headerActions, width: 78, height: 36),
+          ),
         ],
       ),
     );
@@ -89,7 +112,13 @@ class AuthTopBar extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(showBack ? 4 : 20, 6, 16, 6),
       decoration: const BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Color(0x0A000000), blurRadius: 8, offset: Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -126,7 +155,13 @@ class TitleTopBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 6, 16, 6),
       decoration: const BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Color(0x0A000000), blurRadius: 8, offset: Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -191,7 +226,11 @@ class StepProgress extends StatelessWidget {
                 ),
               ),
               if (trailingDone) ...[
-                const Icon(Icons.check_circle, size: 15, color: AppColors.successText),
+                const Icon(
+                  Icons.check_circle,
+                  size: 15,
+                  color: AppColors.successText,
+                ),
                 const SizedBox(width: 4),
               ],
               Text(
@@ -199,7 +238,9 @@ class StepProgress extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: trailingDone ? AppColors.successText : AppColors.textMuted,
+                  color: trailingDone
+                      ? AppColors.successText
+                      : AppColors.textMuted,
                 ),
               ),
             ],

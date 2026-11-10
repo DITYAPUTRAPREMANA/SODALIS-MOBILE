@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 class _Milestone {
-  const _Milestone(this.title, this.subtitle, {this.done = true, this.status = 'Verified'});
+  const _Milestone(
+    this.title,
+    this.subtitle, {
+    this.done = true,
+    this.status = 'Verified',
+  });
 
   final String title;
   final String subtitle;
@@ -19,16 +26,70 @@ class WaitingVerificationScreen extends StatelessWidget {
 
   final bool isInvestor;
 
+  Future<void> _checkStatus(BuildContext context) async {
+    try {
+      final profile = await AuthService.instance.refreshApprovalStatus();
+      if (!context.mounted) return;
+      if (profile == null) {
+        showInfo(
+          context,
+          'Your account profile was not found. Please sign in again.',
+        );
+        return;
+      }
+      if (profile.isVerified) {
+        context.go(
+          profile.role == AuthRole.investor.value
+              ? AppRoutes.investorDashboard
+              : AppRoutes.borrowerDashboard,
+        );
+      } else {
+        showInfo(
+          context,
+          'Your documents are still waiting for admin approval.',
+        );
+      }
+    } on AuthException catch (error) {
+      if (context.mounted) showInfo(context, error.message);
+    } on PostgrestException catch (error) {
+      if (context.mounted) showInfo(context, error.message);
+    } on StateError catch (error) {
+      if (context.mounted) showInfo(context, error.message);
+    }
+  }
+
   List<_Milestone> get _milestones => isInvestor
       ? const [
-          _Milestone('Identity & Tax ID (NPWP)', 'Aditya Pratama Putra • Individual Investor'),
-          _Milestone('AML & Regulatory Screening', 'OJK & PPATK clearing verified'),
-          _Milestone('BNI Custodian Escrow Setup', 'Estimated wait: ~2–5 mins', done: false, status: 'Reviewing'),
+          _Milestone(
+            'Identity & Tax ID (NPWP)',
+            'Aditya Pratama Putra • Individual Investor',
+          ),
+          _Milestone(
+            'AML & Regulatory Screening',
+            'OJK & PPATK clearing verified',
+          ),
+          _Milestone(
+            'BNI Custodian Escrow Setup',
+            'Estimated wait: ~2–5 mins',
+            done: false,
+            status: 'Reviewing',
+          ),
         ]
       : const [
-          _Milestone('Academic Enrollment & PDDikti', 'Aditya Pratama Putra • Teknik Informatika'),
-          _Milestone('Transcript & IPK Validation', 'IPK 3.78 • 21 SKS verified'),
-          _Milestone('Identity & Household Screening', 'Estimated wait: ~2–5 mins', done: false, status: 'Under Review'),
+          _Milestone(
+            'Academic Enrollment & PDDikti',
+            'Aditya Pratama Putra • Teknik Informatika',
+          ),
+          _Milestone(
+            'Transcript & IPK Validation',
+            'IPK 3.78 • 21 SKS verified',
+          ),
+          _Milestone(
+            'Identity & Household Screening',
+            'Estimated wait: ~2–5 mins',
+            done: false,
+            status: 'Under Review',
+          ),
         ];
 
   @override
@@ -54,7 +115,10 @@ class WaitingVerificationScreen extends StatelessWidget {
                         children: [
                           const _HeroBadge(),
                           const SizedBox(height: 16),
-                          const Text('Verification in Progress', style: AppText.h2),
+                          const Text(
+                            'Verification in Progress',
+                            style: AppText.h2,
+                          ),
                           const SizedBox(height: 6),
                           const Text(
                             'Our automated academic verification engine and campus partner '
@@ -71,7 +135,10 @@ class WaitingVerificationScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    const SectionLabel('Verification Milestones', trailing: LiveDot('Live sync')),
+                    const SectionLabel(
+                      'Verification Milestones',
+                      trailing: LiveDot('Live sync'),
+                    ),
                     const SizedBox(height: 10),
                     AppCard(
                       padding: const EdgeInsets.all(12),
@@ -79,7 +146,8 @@ class WaitingVerificationScreen extends StatelessWidget {
                         children: [
                           for (final m in _milestones) ...[
                             _MilestoneTile(m),
-                            if (m != _milestones.last) const SizedBox(height: 8),
+                            if (m != _milestones.last)
+                              const SizedBox(height: 8),
                           ],
                         ],
                       ),
@@ -100,7 +168,10 @@ class WaitingVerificationScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('No need to stay on this screen', style: AppText.h3),
+                                const Text(
+                                  'No need to stay on this screen',
+                                  style: AppText.h3,
+                                ),
                                 const SizedBox(height: 4),
                                 Text(
                                   "We'll send an instant email notification to "
@@ -126,18 +197,24 @@ class WaitingVerificationScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  isInvestor ? 'Accredited Individual Investor' : 'Udayana University',
+                                  isInvestor
+                                      ? 'Accredited Individual Investor'
+                                      : 'Udayana University',
                                   style: AppText.h3,
                                 ),
                                 Text(
-                                  isInvestor ? 'Tier 1 Institutional Lending Pool' : 'NIM: 13521094',
+                                  isInvestor
+                                      ? 'Tier 1 Institutional Lending Pool'
+                                      : 'NIM: 13521094',
                                   style: AppText.bodySm,
                                 ),
                               ],
                             ),
                           ),
                           IconBadge(
-                            isInvestor ? Icons.account_balance_outlined : Icons.school_outlined,
+                            isInvestor
+                                ? Icons.account_balance_outlined
+                                : Icons.school_outlined,
                             size: 36,
                           ),
                         ],
@@ -151,10 +228,7 @@ class WaitingVerificationScreen extends StatelessWidget {
               child: AppButton(
                 label: 'Check Status Now',
                 icon: Icons.refresh,
-                // TODO(tim auth): cek status verifikasi ke API, bukan langsung lolos.
-                onPressed: () => context.go(
-                  isInvestor ? AppRoutes.verifiedInvestor : AppRoutes.verifiedBorrower,
-                ),
+                onPressed: () => _checkStatus(context),
               ),
             ),
           ],
@@ -172,7 +246,10 @@ class _HeroBadge extends StatelessWidget {
     return Container(
       width: 104,
       height: 104,
-      decoration: const BoxDecoration(color: AppColors.surfaceMid, shape: BoxShape.circle),
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceMid,
+        shape: BoxShape.circle,
+      ),
       alignment: Alignment.center,
       child: SizedBox(
         width: 76,
@@ -248,7 +325,11 @@ class _MilestoneTile extends StatelessWidget {
                 Row(
                   children: [
                     if (!m.done) ...[
-                      const Icon(Icons.schedule, size: 13, color: AppColors.textMuted),
+                      const Icon(
+                        Icons.schedule,
+                        size: 13,
+                        color: AppColors.textMuted,
+                      ),
                       const SizedBox(width: 4),
                     ],
                     Expanded(child: Text(m.subtitle, style: AppText.bodySm)),

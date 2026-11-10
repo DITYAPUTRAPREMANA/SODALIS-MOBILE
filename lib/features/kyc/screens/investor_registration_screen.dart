@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/features/kyc/widgets/registration_widgets.dart';
 import 'package:myapp/routes/app_router.dart';
 
@@ -10,14 +13,17 @@ class InvestorRegistrationScreen extends StatefulWidget {
   const InvestorRegistrationScreen({super.key});
 
   @override
-  State<InvestorRegistrationScreen> createState() => _InvestorRegistrationScreenState();
+  State<InvestorRegistrationScreen> createState() =>
+      _InvestorRegistrationScreenState();
 }
 
-class _InvestorRegistrationScreenState extends State<InvestorRegistrationScreen> {
+class _InvestorRegistrationScreenState
+    extends State<InvestorRegistrationScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
-  String? _idFile;
+  PlatformFile? _idFile;
+  bool _sendingCode = false;
 
   @override
   void dispose() {
@@ -27,18 +33,66 @@ class _InvestorRegistrationScreenState extends State<InvestorRegistrationScreen>
     super.dispose();
   }
 
-  void _pickIdentity() {
-    // TODO(tim kyc): ganti dengan file_picker + kompresi + upload ke Supabase.
-    setState(() => _idFile = 'KTP.jpg (contoh)');
-    showInfo(context, 'Pemilihan file belum disambungkan, ini hanya simulasi.');
+  Future<void> _pickIdentity() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    if (!mounted || result.isEmpty) return;
+    final file = result.single;
+    final size = await file.length();
+    if (!mounted) return;
+    if (size == null) {
+      showInfo(context, 'Dokumen tidak dapat dibaca. Silakan pilih ulang.');
+      return;
+    }
+    if (size > 5 * 1024 * 1024) {
+      showInfo(context, 'Ukuran dokumen harus 5 MB atau kurang.');
+      return;
+    }
+    if (size == 0) {
+      showInfo(context, 'Dokumen tidak dapat dibaca. Silakan pilih ulang.');
+      return;
+    }
+    setState(() => _idFile = file);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if ([_name, _email, _phone].any((c) => c.text.trim().isEmpty)) {
       showInfo(context, 'Lengkapi semua data terlebih dahulu.');
       return;
     }
-    context.push(AppRoutes.verifyEmailInvestor);
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) {
+      showInfo(context, 'Masukkan alamat email yang valid.');
+      return;
+    }
+    final document = _idFile;
+    if (document == null) {
+      showInfo(context, 'Pilih dokumen identitas terlebih dahulu.');
+      return;
+    }
+
+    final request = AuthOtpRequest(
+      email: _email.text.trim(),
+      registration: RegistrationDraft(
+        role: AuthRole.investor,
+        email: _email.text.trim(),
+        fullName: _name.text.trim(),
+        phone: _phone.text.trim(),
+        document: document,
+      ),
+    );
+    setState(() => _sendingCode = true);
+    try {
+      await AuthService.instance.requestEmailOtp(request);
+      if (mounted) context.push(AppRoutes.verifyEmail, extra: request);
+    } on AuthException catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } on StateError catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } finally {
+      if (mounted) setState(() => _sendingCode = false);
+    }
   }
 
   @override
@@ -63,7 +117,8 @@ class _InvestorRegistrationScreenState extends State<InvestorRegistrationScreen>
                           const RegistrationTitle(
                             icon: Icons.account_balance,
                             title: 'Investor Registration',
-                            subtitle: 'Fill your verified credentials for decentralized funding access.',
+                            subtitle:
+                                'Fill your verified credentials for decentralized funding access.',
                           ),
                           const SizedBox(height: 22),
                           AppTextField(
@@ -92,14 +147,19 @@ class _InvestorRegistrationScreenState extends State<InvestorRegistrationScreen>
                             children: [
                               Container(
                                 height: 50,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.surfaceHigh,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: const Row(
                                   children: [
-                                    Text('🇮🇩', style: TextStyle(fontSize: 16)),
+                                    Text(
+                                      '🇮🇩',
+                                      style: TextStyle(fontSize: 16),
+                                    ),
                                     SizedBox(width: 6),
                                     Text(
                                       '+62',
@@ -109,7 +169,11 @@ class _InvestorRegistrationScreenState extends State<InvestorRegistrationScreen>
                                         color: AppColors.navy,
                                       ),
                                     ),
-                                    Icon(Icons.expand_more, size: 18, color: AppColors.textMuted),
+                                    Icon(
+                                      Icons.expand_more,
+                                      size: 18,
+                                      color: AppColors.textMuted,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -120,7 +184,9 @@ class _InvestorRegistrationScreenState extends State<InvestorRegistrationScreen>
                                   prefixIcon: Icons.call_outlined,
                                   controller: _phone,
                                   keyboardType: TextInputType.phone,
-                                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
                                   textInputAction: TextInputAction.done,
                                 ),
                               ),
@@ -133,16 +199,19 @@ class _InvestorRegistrationScreenState extends State<InvestorRegistrationScreen>
                           ),
                           UploadBox(
                             title: 'Tap to Upload Identity Card',
-                            subtitle: 'Drag files or click to browse (PDF, JPG, PNG)',
-                            fileName: _idFile,
+                            subtitle:
+                                'Drag files or click to browse (PDF, JPG, PNG)',
+                            fileName: _idFile?.name,
                             onTap: _pickIdentity,
                           ),
                           const SizedBox(height: 22),
                           AppButton(
-                            label: 'Complete Registration',
+                            label: _sendingCode
+                                ? 'Sending Code...'
+                                : 'Send Verification Code',
                             variant: AppButtonVariant.dark,
                             trailingIcon: Icons.arrow_forward,
-                            onPressed: _submit,
+                            onPressed: _sendingCode ? null : _submit,
                           ),
                           const SizedBox(height: 12),
                           AppButton(

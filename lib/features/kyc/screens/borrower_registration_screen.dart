@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
+import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/features/kyc/widgets/registration_widgets.dart';
 import 'package:myapp/routes/app_router.dart';
 
@@ -10,16 +13,19 @@ class BorrowerRegistrationScreen extends StatefulWidget {
   const BorrowerRegistrationScreen({super.key});
 
   @override
-  State<BorrowerRegistrationScreen> createState() => _BorrowerRegistrationScreenState();
+  State<BorrowerRegistrationScreen> createState() =>
+      _BorrowerRegistrationScreenState();
 }
 
-class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen> {
+class _BorrowerRegistrationScreenState
+    extends State<BorrowerRegistrationScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _nim = TextEditingController();
   final _bank = TextEditingController();
   final _gpa = TextEditingController();
-  String? _transcriptFile;
+  PlatformFile? _transcriptFile;
+  bool _sendingCode = false;
 
   @override
   void dispose() {
@@ -29,13 +35,31 @@ class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen>
     super.dispose();
   }
 
-  void _pickTranscript() {
-    // TODO(tim kyc): ganti dengan file_picker + kompresi + upload ke Supabase.
-    setState(() => _transcriptFile = 'KHS_Semester.pdf (contoh)');
-    showInfo(context, 'Pemilihan file belum disambungkan, ini hanya simulasi.');
+  Future<void> _pickTranscript() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    if (!mounted || result.isEmpty) return;
+    final file = result.single;
+    final size = await file.length();
+    if (!mounted) return;
+    if (size == null) {
+      showInfo(context, 'Dokumen tidak dapat dibaca. Silakan pilih ulang.');
+      return;
+    }
+    if (size > 5 * 1024 * 1024) {
+      showInfo(context, 'Ukuran dokumen harus 5 MB atau kurang.');
+      return;
+    }
+    if (size == 0) {
+      showInfo(context, 'Dokumen tidak dapat dibaca. Silakan pilih ulang.');
+      return;
+    }
+    setState(() => _transcriptFile = file);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final fields = [_name, _email, _nim, _bank, _gpa];
     if (fields.any((c) => c.text.trim().isEmpty)) {
       showInfo(context, 'Lengkapi semua data terlebih dahulu.');
@@ -45,7 +69,35 @@ class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen>
       showInfo(context, 'Gunakan email kampus (.ac.id).');
       return;
     }
-    context.push(AppRoutes.verifyEmailBorrower);
+    final document = _transcriptFile;
+    if (document == null) {
+      showInfo(context, 'Pilih dokumen akademik terlebih dahulu.');
+      return;
+    }
+
+    final request = AuthOtpRequest(
+      email: _email.text.trim(),
+      registration: RegistrationDraft(
+        role: AuthRole.borrower,
+        email: _email.text.trim(),
+        fullName: _name.text.trim(),
+        nim: _nim.text.trim(),
+        bankAccount: _bank.text.trim(),
+        gpa: _gpa.text.trim(),
+        document: document,
+      ),
+    );
+    setState(() => _sendingCode = true);
+    try {
+      await AuthService.instance.requestEmailOtp(request);
+      if (mounted) context.push(AppRoutes.verifyEmail, extra: request);
+    } on AuthException catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } on StateError catch (error) {
+      if (mounted) showInfo(context, error.message);
+    } finally {
+      if (mounted) setState(() => _sendingCode = false);
+    }
   }
 
   @override
@@ -70,7 +122,8 @@ class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen>
                           const RegistrationTitle(
                             icon: Icons.school,
                             title: 'Borrower Registration',
-                            subtitle: 'Fill your verified academic data for instant AI Trust Score assessment.',
+                            subtitle:
+                                'Fill your verified academic data for instant AI Trust Score assessment.',
                           ),
                           const SizedBox(height: 22),
                           AppTextField(
@@ -79,7 +132,8 @@ class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen>
                             hint: 'Aditya Pratama Putra',
                             prefixIcon: Icons.badge_outlined,
                             controller: _name,
-                            helper: 'Must match official university identity document',
+                            helper:
+                                'Must match official university identity document',
                           ),
                           const SizedBox(height: 16),
                           AppTextField(
@@ -100,7 +154,9 @@ class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen>
                             prefixIcon: Icons.tag,
                             controller: _nim,
                             keyboardType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
                           ),
                           const SizedBox(height: 16),
                           Row(
@@ -125,7 +181,10 @@ class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen>
                                   prefixIconColor: AppColors.primary,
                                   suffixText: '/ 4.0',
                                   controller: _gpa,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
                                   textInputAction: TextInputAction.done,
                                 ),
                               ),
@@ -138,16 +197,19 @@ class _BorrowerRegistrationScreenState extends State<BorrowerRegistrationScreen>
                           ),
                           UploadBox(
                             title: 'Tap to Upload Academic Transcript',
-                            subtitle: 'Drag files or click to browse (PDF, JPG)',
-                            fileName: _transcriptFile,
+                            subtitle:
+                                'Drag files or click to browse (PDF, JPG)',
+                            fileName: _transcriptFile?.name,
                             onTap: _pickTranscript,
                           ),
                           const SizedBox(height: 22),
                           AppButton(
-                            label: 'Complete Registration',
+                            label: _sendingCode
+                                ? 'Sending Code...'
+                                : 'Send Verification Code',
                             variant: AppButtonVariant.dark,
                             trailingIcon: Icons.arrow_forward,
-                            onPressed: _submit,
+                            onPressed: _sendingCode ? null : _submit,
                           ),
                           const SizedBox(height: 12),
                           AppButton(
