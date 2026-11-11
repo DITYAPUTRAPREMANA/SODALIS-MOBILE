@@ -5,13 +5,6 @@ import 'package:myapp/core/theme/app_text_styles.dart';
 
 enum AppButtonVariant { primary, dark, soft, outline, light, gradient }
 
-/// Tombol standar Sodalis.
-/// - primary  : biru (Apply Loan, Fund Loan)
-/// - dark     : navy (Sign In, Complete Registration)
-/// - soft     : ungu muda (Repayment, View Dossier)
-/// - outline  : putih bergaris (Already Have an Account?)
-/// - light    : putih tanpa garis (Pay Now di kartu gelap)
-/// - gradient : navy -> biru (Start Academic Journey)
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -111,7 +104,6 @@ class AppButton extends StatelessWidget {
   }
 }
 
-/// Teks yang bisa diklik (Sign In, Forgot Password?, See All, ...).
 class AppLink extends StatelessWidget {
   const AppLink(
     this.text, {
@@ -146,7 +138,6 @@ class AppLink extends StatelessWidget {
   }
 }
 
-/// "Already have an account? Sign In"
 class AppLinkRow extends StatelessWidget {
   const AppLinkRow({
     super.key,

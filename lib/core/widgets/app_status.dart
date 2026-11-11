@@ -6,7 +6,6 @@ import 'package:myapp/core/theme/app_colors.dart';
 import 'package:myapp/core/theme/app_text_styles.dart';
 import 'package:myapp/core/widgets/app_card.dart';
 
-/// Label status berbentuk pil (Pending, Approved, Verified, ...).
 class StatusChip extends StatelessWidget {
   const StatusChip(
     this.label, {
@@ -100,7 +99,6 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-/// Bar progres horizontal.
 class ProgressLine extends StatelessWidget {
   const ProgressLine({
     super.key,
@@ -137,7 +135,6 @@ class ProgressLine extends StatelessWidget {
   }
 }
 
-/// Cincin progres (skor AI, persiapan akun).
 class ScoreRing extends StatelessWidget {
   const ScoreRing({
     super.key,
@@ -194,7 +191,6 @@ class _RingPainter extends CustomPainter {
       old.value != value || old.color != color || old.track != track;
 }
 
-/// Ikon di dalam lingkaran / kotak membulat.
 class IconBadge extends StatelessWidget {
   const IconBadge(
     this.icon, {
@@ -228,7 +224,6 @@ class IconBadge extends StatelessWidget {
   }
 }
 
-/// Avatar berisi inisial ("B1", "AP", "UI").
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar(
     this.text, {
@@ -271,7 +266,6 @@ class InfoItem {
   final double valueSize;
 }
 
-/// Grid label/nilai di dalam kotak ungu muda (Loan Amount, Tenor, ...).
 class InfoGrid extends StatelessWidget {
   const InfoGrid({
     super.key,
@@ -285,7 +279,6 @@ class InfoGrid extends StatelessWidget {
   final int columns;
   final TextStyle labelStyle;
 
-  /// true = setiap item di kotak sendiri (seperti di My Loans).
   final bool separate;
 
   Widget _cell(InfoItem item) {
@@ -338,7 +331,6 @@ class InfoGrid extends StatelessWidget {
   }
 }
 
-/// Judul kecil kapital ("QUICK ACTIONS", "VERIFICATION MILESTONES").
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.trailing, this.color});
 
@@ -362,7 +354,6 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-/// Titik hijau + teks ("Live sync", "Awaiting input").
 class LiveDot extends StatelessWidget {
   const LiveDot(this.text, {super.key, this.color = AppColors.success, this.textColor});
 
@@ -394,7 +385,6 @@ class LiveDot extends StatelessWidget {
   }
 }
 
-/// Area tombol yang menempel di bawah layar.
 class BottomActionBar extends StatelessWidget {
   const BottomActionBar({super.key, required this.child});
 

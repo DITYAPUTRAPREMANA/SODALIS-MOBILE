@@ -25,8 +25,10 @@ class SupabaseConfig {
 
   static Future<void> initialize() async {
     try {
-      // ignore: deprecated_member_use
-      await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+      await Supabase.initialize(
+        url: supabaseUrl,
+        publishableKey: supabaseAnonKey,
+      );
       debugPrint('[Supabase] Berhasil terhubung ke: $supabaseUrl');
     } catch (e) {
       debugPrint('[Supabase] Peringatan: Inisialisasi Supabase: $e');

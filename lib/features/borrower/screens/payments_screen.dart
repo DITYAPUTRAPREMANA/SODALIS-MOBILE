@@ -35,7 +35,6 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         final items = _tab == 0 ? upcoming : paid;
         final nextPayment = _service.getNextUnpaidInstallment();
 
-        // Hitung total cicilan dan sisa tagihan
         final totalCount = allInstallments.length;
         final paidCount = paid.length;
         final totalAmount = allInstallments.fold<int>(

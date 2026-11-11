@@ -1,15 +1,5 @@
--- ==============================================================================
--- SODALIS MOBILE - SUPABASE BACKEND SCHEMA FOR BORROWER
--- Project ID: ceflaoetcsnmhplmsfva
--- Region: ap-northeast-1
--- ==============================================================================
-
--- 1. Enable UUID Extension if not enabled
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- ==============================================================================
--- TABLE: borrower_profiles
--- ==============================================================================
 CREATE TABLE IF NOT EXISTS borrower_profiles (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID,
@@ -32,9 +22,6 @@ CREATE TABLE IF NOT EXISTS borrower_profiles (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ==============================================================================
--- TABLE: loans
--- ==============================================================================
 CREATE TABLE IF NOT EXISTS loans (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     borrower_id UUID REFERENCES borrower_profiles(id) ON DELETE CASCADE,
@@ -61,7 +48,7 @@ CREATE TABLE IF NOT EXISTS loans (
     dependents INT DEFAULT 2,
     ai_score INT DEFAULT 745,
     risk_tier TEXT DEFAULT 'TIER 1 • LOW RISK',
-    status TEXT NOT NULL DEFAULT 'pending', -- 'pending', 'approved', 'active', 'paid', 'rejected'
+    status TEXT NOT NULL DEFAULT 'pending',
     funded_amount BIGINT DEFAULT 0,
     repaid_amount BIGINT DEFAULT 0,
     repaid_installments INT DEFAULT 0,
@@ -69,9 +56,6 @@ CREATE TABLE IF NOT EXISTS loans (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ==============================================================================
--- TABLE: loan_installments
--- ==============================================================================
 CREATE TABLE IF NOT EXISTS loan_installments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     loan_id UUID REFERENCES loans(id) ON DELETE CASCADE,
@@ -82,7 +66,7 @@ CREATE TABLE IF NOT EXISTS loan_installments (
     service_fee BIGINT NOT NULL,
     due_date DATE NOT NULL,
     paid_date TIMESTAMPTZ,
-    status TEXT NOT NULL DEFAULT 'pending', -- 'pending', 'due_soon', 'paid', 'overdue'
+    status TEXT NOT NULL DEFAULT 'pending',
     note TEXT,
     tag TEXT DEFAULT 'Scheduled',
     payment_method TEXT,
@@ -92,23 +76,16 @@ CREATE TABLE IF NOT EXISTS loan_installments (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ==============================================================================
--- INDEXES
--- ==============================================================================
 CREATE INDEX IF NOT EXISTS idx_loans_borrower_id ON loans(borrower_id);
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_installments_loan_id ON loan_installments(loan_id);
 CREATE INDEX IF NOT EXISTS idx_installments_status ON loan_installments(status);
 CREATE INDEX IF NOT EXISTS idx_installments_due_date ON loan_installments(due_date);
 
--- ==============================================================================
--- ROW LEVEL SECURITY (RLS) POLICIES
--- ==============================================================================
 ALTER TABLE borrower_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE loans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE loan_installments ENABLE ROW LEVEL SECURITY;
 
--- Allow public / anon read, insert, and update
 DROP POLICY IF EXISTS "Public select borrower_profiles" ON borrower_profiles;
 CREATE POLICY "Public select borrower_profiles" ON borrower_profiles FOR SELECT USING (true);
 
@@ -136,16 +113,13 @@ CREATE POLICY "Public insert loan_installments" ON loan_installments FOR INSERT 
 DROP POLICY IF EXISTS "Public update loan_installments" ON loan_installments;
 CREATE POLICY "Public update loan_installments" ON loan_installments FOR UPDATE USING (true);
 
--- ==============================================================================
--- SEED DATA (INITIAL DATA FOR DEMO / IMMEDIATE USE)
--- ==============================================================================
 DO $$
 DECLARE
     v_profile_id UUID := '00000000-0000-0000-0000-000000000001';
     v_loan_1_id UUID := '00000000-0000-0000-0000-000000000011';
     v_loan_2_id UUID := '00000000-0000-0000-0000-000000000012';
 BEGIN
-    -- 1. Insert default profile
+
     INSERT INTO borrower_profiles (
         id, full_name, email, university, major, nim, semester, gpa, sks, attendance_rate,
         ai_trust_score, score_tier, credit_limit, used_limit, is_verified
@@ -169,7 +143,6 @@ BEGIN
         full_name = EXCLUDED.full_name,
         ai_trust_score = EXCLUDED.ai_trust_score;
 
-    -- 2. Insert Active Loan (Loan 1)
     INSERT INTO loans (
         id, borrower_id, loan_code, borrower_name, major, amount, tenor_months,
         monthly_interest_rate, interest_amount, total_amount, monthly_installment,
@@ -196,11 +169,10 @@ BEGIN
         'TIER 1 • LOW RISK'
     ) ON CONFLICT (id) DO NOTHING;
 
-    -- 3. Insert Installments for Loan 1 (3 paid, 1 due soon, 2 pending)
     INSERT INTO loan_installments (
         loan_id, installment_number, total_installments, amount, principal_amount,
         service_fee, due_date, paid_date, status, note, tag, payment_method, va_number, transaction_id
-    ) VALUES 
+    ) VALUES
     (
         v_loan_1_id, 1, 6, 933333, 833333, 100000,
         CURRENT_DATE - INTERVAL '90 days', NOW() - INTERVAL '90 days', 'paid',
@@ -232,7 +204,6 @@ BEGIN
         'Loan Completion Final Note', 'Final Note', 'BCA Virtual Account', '8808 0812 9942 819', 'TRX-20250125-0006'
     ) ON CONFLICT (id) DO NOTHING;
 
-    -- 4. Insert Pending Funding Loan (Loan 2)
     INSERT INTO loans (
         id, borrower_id, loan_code, borrower_name, major, amount, tenor_months,
         monthly_interest_rate, interest_amount, total_amount, monthly_installment,
@@ -261,3 +232,5 @@ BEGIN
 
 END $$;
 
+ALTER TABLE borrower_profiles ADD COLUMN IF NOT EXISTS bank_account TEXT;
+ALTER TABLE borrower_profiles ADD COLUMN IF NOT EXISTS bank_name TEXT;

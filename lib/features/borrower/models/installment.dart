@@ -9,7 +9,7 @@ class Installment {
     required this.serviceFee,
     required this.dueDate,
     this.paidDate,
-    this.status = 'pending', // 'pending', 'due_soon', 'paid', 'overdue'
+    this.status = 'pending',
     this.note,
     this.tag = 'Scheduled',
     this.paymentMethod,
@@ -128,4 +128,3 @@ class Installment {
     );
   }
 }
-

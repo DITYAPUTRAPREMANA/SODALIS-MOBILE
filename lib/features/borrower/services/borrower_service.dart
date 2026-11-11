@@ -7,15 +7,12 @@ import 'package:myapp/features/borrower/models/borrower_profile.dart';
 import 'package:myapp/features/borrower/models/installment.dart';
 import 'package:myapp/features/borrower/models/loan.dart';
 
-/// Service yang mengelola seluruh proses backend Borrower dengan integrasi Supabase.
-/// Dilengkapi fallback data in-memory jika koneksi belum terkonfigurasi.
 class BorrowerService extends ChangeNotifier {
   BorrowerService._();
   static final BorrowerService instance = BorrowerService._();
 
   SupabaseClient? get _supabase => SupabaseConfig.client;
 
-  // In-memory cache & fallback state
   BorrowerProfile _profile = BorrowerProfile.defaultProfile;
   List<Loan> _loans = [];
   List<Installment> _installments = [];
@@ -28,47 +25,57 @@ class BorrowerService extends ChangeNotifier {
   List<Loan> get currentLoans => List.unmodifiable(_loans);
   List<Installment> get currentInstallments => List.unmodifiable(_installments);
 
-  /// Inisialisasi awal data borrower
   Future<void> init() async {
-    if (_isInitialized) return;
+    if (_isInitialized && _profile.userId == _authUserId) return;
     await refreshAll();
-    _isInitialized = true;
+    if (_authUserId != null) {
+      _isInitialized = true;
+    }
   }
 
-  /// Muat ulang seluruh data dari Supabase
   Future<void> refreshAll() async {
-    await Future.wait([
-      getProfile(),
-      getLoans(),
-      getInstallments(),
-    ]);
+    await getProfile();
+    await Future.wait([getLoans(), getInstallments()]);
     notifyListeners();
   }
 
-  // ============================================================================
-  // BORROWER PROFILE
-  // ============================================================================
+  Future<void> refreshProfile() async {
+    await getProfile();
+    notifyListeners();
+  }
+
+  void reset() {
+    _profile = BorrowerProfile.defaultProfile;
+    _loans = [];
+    _installments = [];
+    _isInitialized = false;
+    draftInput = null;
+    draftScoreResult = null;
+    notifyListeners();
+  }
+
+  String? get _authUserId {
+    try {
+      return _supabase?.auth.currentUser?.id;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<BorrowerProfile> getProfile() async {
     final client = _supabase;
-    if (client != null && SupabaseConfig.isConfigured) {
+    final uid = _authUserId;
+    if (client != null && SupabaseConfig.isConfigured && uid != null) {
       try {
         final res = await client
             .from('borrower_profiles')
             .select()
-            .limit(1)
+            .eq('user_id', uid)
             .maybeSingle();
 
         if (res != null) {
           _profile = BorrowerProfile.fromJson(res);
-          return _profile;
         }
-
-        // Jika tabel masih kosong, simpan default profile ke Supabase
-        final defaultJson = BorrowerProfile.defaultProfile.toJson();
-        await client.from('borrower_profiles').insert(defaultJson);
-        _profile = BorrowerProfile.defaultProfile;
-        return _profile;
       } catch (e) {
         debugPrint('[BorrowerService] Error getProfile dari Supabase: $e');
       }
@@ -77,35 +84,64 @@ class BorrowerService extends ChangeNotifier {
     return _profile;
   }
 
-  Future<void> updateProfile(BorrowerProfile profile) async {
-    _profile = profile;
+  Future<void> updateProfileFields({
+    required String phone,
+    required String university,
+    required String major,
+    String? bankName,
+    String? bankAccount,
+  }) async {
     final client = _supabase;
-    if (client != null && SupabaseConfig.isConfigured) {
-      try {
-        await client
-            .from('borrower_profiles')
-            .upsert(profile.toJson());
-      } catch (e) {
-        debugPrint('[BorrowerService] Error updateProfile: $e');
-      }
+    final uid = _authUserId;
+    if (client == null || !SupabaseConfig.isConfigured || uid == null) {
+      throw Exception('Sesi login tidak ditemukan. Silakan login ulang.');
     }
+
+    final data = <String, dynamic>{
+      'phone': phone,
+      'university': university,
+      'major': major,
+      'bank_name': bankName,
+      'bank_account': bankAccount,
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+
+    final res = await client
+        .from('borrower_profiles')
+        .update(data)
+        .eq('user_id', uid)
+        .select()
+        .maybeSingle();
+
+    if (res == null) {
+      throw Exception('Profil tidak ditemukan atau tidak bisa diubah.');
+    }
+    _profile = BorrowerProfile.fromJson(res);
     notifyListeners();
   }
-
-  // ============================================================================
-  // LOANS
-  // ============================================================================
 
   Future<List<Loan>> getLoans({String? statusFilter}) async {
     final client = _supabase;
     if (client != null && SupabaseConfig.isConfigured) {
       try {
-        var query = client.from('loans').select();
+        if (_authUserId == null) {
+          _loans = [];
+          return _loans;
+        }
+        var query = client
+            .from('loans')
+            .select()
+            .eq('borrower_id', _profile.id);
         if (statusFilter != null && statusFilter.isNotEmpty) {
           query = query.eq('status', statusFilter);
         }
-        final List<dynamic> rows = await query.order('created_at', ascending: false);
-        _loans = rows.map((e) => Loan.fromJson(e as Map<String, dynamic>)).toList();
+        final List<dynamic> rows = await query.order(
+          'created_at',
+          ascending: false,
+        );
+        _loans = rows
+            .map((e) => Loan.fromJson(e as Map<String, dynamic>))
+            .toList();
         return _loans;
       } catch (e) {
         debugPrint('[BorrowerService] Error getLoans dari Supabase: $e');
@@ -113,14 +149,20 @@ class BorrowerService extends ChangeNotifier {
     }
 
     if (statusFilter == null) return _loans;
-    return _loans.where((l) => l.status.toLowerCase() == statusFilter.toLowerCase()).toList();
+    return _loans
+        .where((l) => l.status.toLowerCase() == statusFilter.toLowerCase())
+        .toList();
   }
 
   Future<Loan?> getLoanById(String id) async {
     final client = _supabase;
     if (client != null && SupabaseConfig.isConfigured) {
       try {
-        final res = await client.from('loans').select().eq('id', id).maybeSingle();
+        final res = await client
+            .from('loans')
+            .select()
+            .eq('id', id)
+            .maybeSingle();
         if (res != null) return Loan.fromJson(res);
       } catch (e) {
         debugPrint('[BorrowerService] Error getLoanById: $e');
@@ -129,20 +171,32 @@ class BorrowerService extends ChangeNotifier {
     return _loans.where((l) => l.id == id).firstOrNull;
   }
 
-  // ============================================================================
-  // INSTALLMENTS
-  // ============================================================================
-
   Future<List<Installment>> getInstallments({String? loanId}) async {
     final client = _supabase;
     if (client != null && SupabaseConfig.isConfigured) {
       try {
-        var query = client.from('loan_installments').select();
+        final loanIds = _loans
+            .where((l) => l.status == 'active' || l.status == 'paid')
+            .map((l) => l.id)
+            .toList();
+        if (_authUserId == null || loanIds.isEmpty) {
+          _installments = [];
+          return loanId == null ? _installments : [];
+        }
+        var query = client
+            .from('loan_installments')
+            .select()
+            .inFilter('loan_id', loanIds);
         if (loanId != null) {
           query = query.eq('loan_id', loanId);
         }
-        final List<dynamic> rows = await query.order('due_date', ascending: true);
-        _installments = rows.map((e) => Installment.fromJson(e as Map<String, dynamic>)).toList();
+        final List<dynamic> rows = await query.order(
+          'due_date',
+          ascending: true,
+        );
+        _installments = rows
+            .map((e) => Installment.fromJson(e as Map<String, dynamic>))
+            .toList();
         return _installments;
       } catch (e) {
         debugPrint('[BorrowerService] Error getInstallments dari Supabase: $e');
@@ -160,20 +214,35 @@ class BorrowerService extends ChangeNotifier {
     return unpaid.first;
   }
 
-  // ============================================================================
-  // SUBMIT LOAN APPLICATION
-  // ============================================================================
-
   Future<Loan> applyLoan({
     required AiScoringInput input,
     required AiScoringResult scoreResult,
   }) async {
+    final client = _supabase;
+    final uid = _authUserId;
+    if (client != null && SupabaseConfig.isConfigured) {
+      if (uid == null) {
+        throw Exception('Sesi login tidak ditemukan. Silakan login ulang.');
+      }
+      if (_profile.userId != uid) {
+        await getProfile();
+      }
+      if (_profile.userId != uid) {
+        throw Exception(
+          'Profil borrower untuk akun ini belum ditemukan di database.',
+        );
+      }
+    }
+
     final now = DateTime.now();
-    final loanCode = 'LN-${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}-${now.millisecondsSinceEpoch.toString().substring(8)}';
-    const monthlyRate = 0.02; // 2% per bulan
+    final loanCode =
+        'LN-${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}-${now.millisecondsSinceEpoch.toString().substring(8)}';
+    const monthlyRate = 0.02;
     final interest = (input.amount * monthlyRate * input.tenor).round();
     final total = input.amount + interest;
-    final installmentMonthly = input.tenor == 0 ? 0 : (total / input.tenor).round();
+    final installmentMonthly = input.tenor == 0
+        ? 0
+        : (total / input.tenor).round();
 
     final newLoan = Loan(
       id: 'loan_${now.millisecondsSinceEpoch}',
@@ -209,7 +278,6 @@ class BorrowerService extends ChangeNotifier {
       updatedAt: now,
     );
 
-    // Generate cicilan bulanan
     final generatedInstallments = <Installment>[];
     for (int i = 1; i <= input.tenor; i++) {
       final dueDate = now.add(Duration(days: 30 * i));
@@ -228,28 +296,27 @@ class BorrowerService extends ChangeNotifier {
           status: i == 1 ? 'due_soon' : 'pending',
           tag: i == 1 ? 'Due Soon' : 'Scheduled',
           vaNumber: '8808 0812 9942 819',
-          transactionId: 'TRX-${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}-$i',
+          transactionId:
+              'TRX-${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}-$i',
           createdAt: now,
           updatedAt: now,
         ),
       );
     }
 
-    // Simpan ke Supabase jika terhubung
-    final client = _supabase;
-    if (client != null && SupabaseConfig.isConfigured) {
+    if (client != null && SupabaseConfig.isConfigured && uid != null) {
       try {
-        // Pastikan profil ada di database (loans.borrower_id -> borrower_profiles.id)
-        await client.from('borrower_profiles').upsert(_profile.toJson());
-
         final loanJson = newLoan.toJson();
-        loanJson.remove('id'); // biarkan DB buat UUID jika auto
+        loanJson.remove('id');
         loanJson.remove('created_at');
         loanJson.remove('updated_at');
-        final insertedLoan = await client.from('loans').insert(loanJson).select().single();
+        final insertedLoan = await client
+            .from('loans')
+            .insert(loanJson)
+            .select()
+            .single();
         final actualLoan = Loan.fromJson(insertedLoan);
 
-        // Insert installments dengan foreign key actualLoan.id
         final installmentsJson = generatedInstallments.map((inst) {
           final j = inst.toJson();
           j.remove('id');
@@ -259,34 +326,28 @@ class BorrowerService extends ChangeNotifier {
 
         await client.from('loan_installments').insert(installmentsJson);
 
-        // Update used limit profile
         final newUsed = _profile.usedLimit + input.amount;
         await client
             .from('borrower_profiles')
             .update({'used_limit': newUsed})
-            .eq('id', _profile.id);
+            .eq('user_id', uid);
 
         _profile = _profile.copyWith(usedLimit: newUsed);
         await refreshAll();
         return actualLoan;
       } catch (e) {
         debugPrint('[BorrowerService] Error applyLoan di Supabase: $e');
-        // Jangan diam-diam menyimpan di memori: lempar error agar UI menampilkannya.
+
         throw Exception('Supabase menolak penyimpanan: $e');
       }
     }
 
-    // Fallback in-memory
     _loans.insert(0, newLoan);
     _installments.addAll(generatedInstallments);
     _profile = _profile.copyWith(usedLimit: _profile.usedLimit + input.amount);
     notifyListeners();
     return newLoan;
   }
-
-  // ============================================================================
-  // PAY INSTALLMENT
-  // ============================================================================
 
   Future<Installment> payInstallment({
     required String installmentId,
@@ -313,7 +374,6 @@ class BorrowerService extends ChangeNotifier {
 
         final updatedInst = Installment.fromJson(updatedInstMap);
 
-        // Cari pinjaman terkait dan perbarui akumulasi pelunasan
         final loanRes = await client
             .from('loans')
             .select()
@@ -326,12 +386,15 @@ class BorrowerService extends ChangeNotifier {
           final newRepaidCount = l.repaidInstallments + 1;
           final newStatus = newRepaidCount >= l.tenorMonths ? 'paid' : l.status;
 
-          await client.from('loans').update({
-            'repaid_amount': newRepaidAmount,
-            'repaid_installments': newRepaidCount,
-            'status': newStatus,
-            'updated_at': now.toIso8601String(),
-          }).eq('id', l.id);
+          await client
+              .from('loans')
+              .update({
+                'repaid_amount': newRepaidAmount,
+                'repaid_installments': newRepaidCount,
+                'status': newStatus,
+                'updated_at': now.toIso8601String(),
+              })
+              .eq('id', l.id);
         }
 
         await refreshAll();
@@ -342,7 +405,6 @@ class BorrowerService extends ChangeNotifier {
       }
     }
 
-    // In-memory fallback
     final idx = _installments.indexWhere((i) => i.id == installmentId);
     if (idx != -1) {
       final old = _installments[idx];
@@ -356,7 +418,6 @@ class BorrowerService extends ChangeNotifier {
       );
       _installments[idx] = updated;
 
-      // Update parent loan
       final loanIdx = _loans.indexWhere((l) => l.id == old.loanId);
       if (loanIdx != -1) {
         final l = _loans[loanIdx];
@@ -375,14 +436,9 @@ class BorrowerService extends ChangeNotifier {
     throw Exception('Installment tidak ditemukan: $installmentId');
   }
 
-  // ============================================================================
-  // AI SCORING ALGORITHM
-  // ============================================================================
-
   AiScoringResult calculateScore(AiScoringInput input) {
-    int score = 560; // Baseline FICO score
+    int score = 560;
 
-    // 1. IPK / Academic Merit (Maks +100)
     if (input.gpa >= 3.80) {
       score += 100;
     } else if (input.gpa >= 3.50) {
@@ -393,7 +449,6 @@ class BorrowerService extends ChangeNotifier {
       score += 25;
     }
 
-    // 2. Attendance / Kedisiplinan (Maks +40)
     if (input.attendance >= 95.0) {
       score += 40;
     } else if (input.attendance >= 85.0) {
@@ -402,7 +457,6 @@ class BorrowerService extends ChangeNotifier {
       score += 10;
     }
 
-    // 3. Beban SKS Semester Ini (Maks +30)
     if (input.sks >= 20) {
       score += 30;
     } else if (input.sks >= 18) {
@@ -411,20 +465,18 @@ class BorrowerService extends ChangeNotifier {
       score += 10;
     }
 
-    // 4. Mahasiswa Bekerja (Side job / Freelance) (+30)
     if (input.workingStudent) {
       score += 30;
     }
 
-    // 5. Histori Pinjaman Sebelumnya & Ketepatan (+25)
     if (input.previousLoan && input.paymentHistoryMonths >= 12) {
       score += 25;
     } else if (!input.previousLoan) {
       score += 15;
     }
 
-    // 6. Rasio Finansial Keluarga (Parental Income / Dependents) (+40)
-    final perCapita = input.parentalIncome / (input.dependents <= 0 ? 1 : input.dependents);
+    final perCapita =
+        input.parentalIncome / (input.dependents <= 0 ? 1 : input.dependents);
     if (perCapita >= 3000000) {
       score += 40;
     } else if (perCapita >= 1500000) {
@@ -433,7 +485,6 @@ class BorrowerService extends ChangeNotifier {
       score += 10;
     }
 
-    // 7. Status Kepemilikan Rumah (+20)
     if (input.homeOwnership.toLowerCase().contains('family') ||
         input.residenceType.toLowerCase().contains('sendiri')) {
       score += 20;
@@ -441,7 +492,6 @@ class BorrowerService extends ChangeNotifier {
       score += 10;
     }
 
-    // Batasi dalam rentang FICO standar (300 - 850)
     score = score.clamp(300, 850);
 
     String tier;
@@ -478,7 +528,8 @@ class BorrowerService extends ChangeNotifier {
 
     final keyFactors = <String>[
       'Academic Standing: IPK ${input.gpa.toStringAsFixed(2)} (${input.sks} SKS, ${input.attendance.toStringAsFixed(0)}% kehadiran)',
-      if (input.workingStudent) 'Status Bekerja: Mahasiswa aktif bekerja (nilai tambah solvabilitas)',
+      if (input.workingStudent)
+        'Status Bekerja: Mahasiswa aktif bekerja (nilai tambah solvabilitas)',
       'Underwriting Keluarga: Pendapatan Rp ${(input.parentalIncome / 1000000).toStringAsFixed(1)} jt untuk ${input.dependents} tanggungan',
       'Riwayat Pembayaran: ${input.paymentHistoryMonths} bulan riwayat bersih',
     ];
@@ -491,7 +542,8 @@ class BorrowerService extends ChangeNotifier {
       apr: apr,
       recommendedMaxAmount: maxLimit,
       approvalProbability: probability,
-      summary: 'Berdasarkan prestasi akademik (IPK ${input.gpa.toStringAsFixed(2)}, ${input.sks} SKS) dan analisis keuangan rumah tangga, pengajuan pinjaman Anda memenuhi kualifikasi $tier.',
+      summary:
+          'Berdasarkan prestasi akademik (IPK ${input.gpa.toStringAsFixed(2)}, ${input.sks} SKS) dan analisis keuangan rumah tangga, pengajuan pinjaman Anda memenuhi kualifikasi $tier.',
       keyFactors: keyFactors,
     );
   }

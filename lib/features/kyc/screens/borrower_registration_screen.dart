@@ -24,6 +24,7 @@ class _BorrowerRegistrationScreenState
   final _nim = TextEditingController();
   final _bank = TextEditingController();
   final _gpa = TextEditingController();
+  String? _bankName;
   PlatformFile? _transcriptFile;
   bool _sendingCode = false;
 
@@ -65,6 +66,10 @@ class _BorrowerRegistrationScreenState
       showInfo(context, 'Lengkapi semua data terlebih dahulu.');
       return;
     }
+    if (_bankName == null) {
+      showInfo(context, 'Pilih bank terlebih dahulu.');
+      return;
+    }
     if (!_email.text.trim().endsWith('.ac.id')) {
       showInfo(context, 'Gunakan email kampus (.ac.id).');
       return;
@@ -83,6 +88,7 @@ class _BorrowerRegistrationScreenState
         fullName: _name.text.trim(),
         nim: _nim.text.trim(),
         bankAccount: _bank.text.trim(),
+        bankName: _bankName,
         gpa: _gpa.text.trim(),
         document: document,
       ),
@@ -159,16 +165,25 @@ class _BorrowerRegistrationScreenState
                             ],
                           ),
                           const SizedBox(height: 16),
+                          BankDropdown(
+                            value: _bankName,
+                            onChanged: (v) => setState(() => _bankName = v),
+                          ),
+                          const SizedBox(height: 16),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
                                 flex: 3,
                                 child: AppTextField(
-                                  label: 'Bank Account',
-                                  hint: 'BCA - 8410291823',
-                                  prefixIcon: Icons.account_balance_outlined,
+                                  label: 'Account Number',
+                                  hint: '8410291823',
+                                  prefixIcon: Icons.credit_card_outlined,
                                   controller: _bank,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 12),

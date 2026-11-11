@@ -17,6 +17,8 @@ class BorrowerProfile {
     this.creditLimit = 25000000,
     this.usedLimit = 5000000,
     this.isVerified = true,
+    this.bankAccount,
+    this.bankName,
   });
 
   final String id;
@@ -36,6 +38,8 @@ class BorrowerProfile {
   final int creditLimit;
   final int usedLimit;
   final bool isVerified;
+  final String? bankAccount;
+  final String? bankName;
 
   int get availableLimit => (creditLimit - usedLimit).clamp(0, creditLimit);
 
@@ -58,6 +62,8 @@ class BorrowerProfile {
       creditLimit: (json['credit_limit'] as num?)?.toInt() ?? 25000000,
       usedLimit: (json['used_limit'] as num?)?.toInt() ?? 5000000,
       isVerified: json['is_verified'] as bool? ?? true,
+      bankAccount: json['bank_account'] as String?,
+      bankName: json['bank_name'] as String?,
     );
   }
 
@@ -80,6 +86,8 @@ class BorrowerProfile {
       'credit_limit': creditLimit,
       'used_limit': usedLimit,
       'is_verified': isVerified,
+      if (bankAccount != null) 'bank_account': bankAccount,
+      if (bankName != null) 'bank_name': bankName,
     };
   }
 
@@ -101,6 +109,8 @@ class BorrowerProfile {
     int? creditLimit,
     int? usedLimit,
     bool? isVerified,
+    String? bankAccount,
+    String? bankName,
   }) {
     return BorrowerProfile(
       id: id ?? this.id,
@@ -120,6 +130,8 @@ class BorrowerProfile {
       creditLimit: creditLimit ?? this.creditLimit,
       usedLimit: usedLimit ?? this.usedLimit,
       isVerified: isVerified ?? this.isVerified,
+      bankAccount: bankAccount ?? this.bankAccount,
+      bankName: bankName ?? this.bankName,
     );
   }
 
@@ -142,4 +154,3 @@ class BorrowerProfile {
     isVerified: true,
   );
 }
-

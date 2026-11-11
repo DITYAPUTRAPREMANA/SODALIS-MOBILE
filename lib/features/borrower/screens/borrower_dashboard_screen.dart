@@ -32,11 +32,9 @@ class _BorrowerDashboardScreenState extends State<BorrowerDashboardScreen> {
         final activeLoans = loans.where((l) => l.isActive).toList();
         final pendingLoans = loans.where((l) => l.isPending).toList();
 
-        // Cari pinjaman aktif utama
         final primaryLoan = activeLoans.isNotEmpty ? activeLoans.first : null;
         final nextInstallment = _service.getNextUnpaidInstallment();
 
-        // Hitung total saldo pinjaman aktif dari database
         final activeBalance = primaryLoan?.amount ?? 0;
         final progress = primaryLoan?.progress ?? 0.0;
         final repaidCount = primaryLoan?.repaidInstallments ?? 0;

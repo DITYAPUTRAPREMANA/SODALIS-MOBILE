@@ -13,7 +13,6 @@ class NavItem {
   final String route;
 }
 
-/// Navigasi bawah untuk portal borrower dan investor.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav.borrower({super.key, required this.current}) : items = borrowerItems;
   const AppBottomNav.investor({super.key, required this.current}) : items = investorItems;

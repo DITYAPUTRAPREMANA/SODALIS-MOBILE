@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/theme/app_colors.dart';
 import 'package:myapp/core/theme/app_text_styles.dart';
 import 'package:myapp/core/utils/app_assets.dart';
-import 'package:myapp/core/widgets/app_feedback.dart';
 import 'package:myapp/core/widgets/app_status.dart';
-import 'package:myapp/features/auth/services/auth_service.dart';
+import 'package:myapp/features/borrower/services/borrower_service.dart';
+import 'package:myapp/features/investor/services/investor_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
-/// Header di halaman dashboard: logo, badge BORROWER/INVESTOR, lonceng, foto.
 class PortalHeader extends StatelessWidget {
   const PortalHeader({super.key, this.isInvestor = false});
 
   final bool isInvestor;
 
-  Future<void> _signOut(BuildContext context) async {
-    try {
-      await AuthService.instance.signOut();
-      if (context.mounted) context.go(AppRoutes.login);
-    } on AuthException catch (error) {
-      if (context.mounted) showInfo(context, error.message);
-    }
+  static String _initials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return '?';
+    return (parts.first[0] + (parts.length > 1 ? parts[1][0] : ''))
+        .toUpperCase();
   }
 
   @override
@@ -85,13 +85,30 @@ class PortalHeader extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          PopupMenuButton<String>(
-            tooltip: 'Account options',
-            onSelected: (_) => _signOut(context),
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'signOut', child: Text('Sign out')),
-            ],
-            child: Image.asset(AppAssets.headerActions, width: 78, height: 36),
+          ListenableBuilder(
+            listenable: isInvestor
+                ? InvestorService.instance
+                : BorrowerService.instance,
+            builder: (context, _) {
+              final name = isInvestor
+                  ? (InvestorService.instance.profile?.fullName ?? '')
+                  : BorrowerService.instance.currentProfile.fullName;
+              return Tooltip(
+                message: 'My Profile',
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => context.push(
+                    isInvestor
+                        ? AppRoutes.investorProfile
+                        : AppRoutes.borrowerProfile,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: InitialsAvatar(_initials(name), size: 36),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -99,7 +116,6 @@ class PortalHeader extends StatelessWidget {
   }
 }
 
-/// Header di halaman registrasi/verifikasi: tombol kembali + logo.
 class AuthTopBar extends StatelessWidget {
   const AuthTopBar({super.key, this.onBack, this.showBack = true});
 
@@ -143,7 +159,6 @@ class AuthTopBar extends StatelessWidget {
   }
 }
 
-/// Header sederhana dengan judul ("Payment Details").
 class TitleTopBar extends StatelessWidget {
   const TitleTopBar(this.title, {super.key});
 
@@ -183,7 +198,6 @@ class TitleTopBar extends StatelessWidget {
   }
 }
 
-/// Bar langkah di atas halaman ("STEP 3 OF 3 .... 90% Complete").
 class StepProgress extends StatelessWidget {
   const StepProgress({
     super.key,

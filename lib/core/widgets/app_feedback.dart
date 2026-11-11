@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Pesan singkat di bawah layar (SnackBar).
 void showInfo(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -9,6 +8,5 @@ void showInfo(BuildContext context, String message) {
     );
 }
 
-/// Untuk tombol yang halaman tujuannya belum ada di desain Figma.
 void showComingSoon(BuildContext context) =>
     showInfo(context, 'Halaman ini belum tersedia di desain.');

@@ -21,6 +21,7 @@ class RegistrationDraft {
     this.nim,
     this.phone,
     this.bankAccount,
+    this.bankName,
     this.gpa,
   });
 
@@ -31,6 +32,7 @@ class RegistrationDraft {
   final String? nim;
   final String? phone;
   final String? bankAccount;
+  final String? bankName;
   final String? gpa;
 }
 
@@ -78,6 +80,9 @@ class AuthService {
 
   static final instance = AuthService._();
 
+  static const _userSelect =
+      'id,email,role,full_name,is_verified,phone,kyc_document_path';
+
   SupabaseClient get _client {
     if (!SupabaseConfig.isConfigured) {
       throw StateError(
@@ -106,6 +111,8 @@ class AuthService {
               if (registration.phone != null) 'phone': registration.phone,
               if (registration.bankAccount != null)
                 'bank_account': registration.bankAccount,
+              if (registration.bankName != null)
+                'bank_name': registration.bankName,
               if (registration.gpa != null) 'gpa': registration.gpa,
             },
     );
@@ -165,7 +172,7 @@ class AuthService {
 
     final account = await _client
         .from('users')
-        .select('id,email,role,full_name,is_verified,phone,kyc_document_path')
+        .select(_userSelect)
         .eq('id', user.id)
         .maybeSingle();
     if (account == null) return null;
@@ -202,6 +209,98 @@ class AuthService {
       );
     }
 
+    final existing = await _client
+        .from('users')
+        .select(_userSelect)
+        .eq('id', user.id)
+        .maybeSingle();
+
+    if (existing != null && existing['role'] != draft.role.value) {
+      await signOut();
+      throw StateError(
+        'Email ini sudah terdaftar sebagai ${existing['role']}. Silakan masuk lewat halaman Sign In.',
+      );
+    }
+
+    final existingDoc = existing?['kyc_document_path'] as String?;
+    Map<String, dynamic> account;
+
+    if (existing != null && existingDoc != null && existingDoc.isNotEmpty) {
+      account = existing;
+    } else {
+      final objectPath = await _uploadKycDocument(draft, user.id);
+      try {
+        if (existing != null) {
+          final updated = await _client
+              .from('users')
+              .update({
+                'role': draft.role.value,
+                'full_name': draft.fullName,
+                if (draft.phone != null) 'phone': draft.phone!.trim(),
+                'kyc_document_path': objectPath,
+              })
+              .eq('id', user.id)
+              .select(_userSelect)
+              .maybeSingle();
+          account = updated ?? existing;
+        } else {
+          account = await _client
+              .from('users')
+              .insert({
+                'id': user.id,
+                'email': draft.email.trim(),
+                'role': draft.role.value,
+                'full_name': draft.fullName,
+                'is_verified': false,
+                if (draft.phone != null) 'phone': draft.phone!.trim(),
+                'kyc_document_path': objectPath,
+              })
+              .select(_userSelect)
+              .single();
+        }
+      } on PostgrestException {
+        await _client.storage.from(SupabaseConfig.kycBucket).remove([
+          objectPath,
+        ]);
+        rethrow;
+      }
+    }
+
+    String? nim;
+    if (draft.role == AuthRole.borrower) {
+      final existingBorrower = await _client
+          .from('borrower_profiles')
+          .select('nim')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      if (existingBorrower != null) {
+        nim = existingBorrower['nim'] as String?;
+      } else {
+        final borrower = await _client
+            .from('borrower_profiles')
+            .insert({
+              'user_id': user.id,
+              'email': draft.email.trim(),
+              'full_name': draft.fullName,
+              'nim': draft.nim?.trim(),
+              'gpa': gpa,
+              'bank_account': draft.bankAccount?.trim(),
+              'bank_name': draft.bankName,
+              'is_verified': false,
+            })
+            .select('nim')
+            .single();
+        nim = borrower['nim'] as String?;
+      }
+    }
+
+    return AuthProfile.fromUserJson(account, nim: nim);
+  }
+
+  Future<String> _uploadKycDocument(
+    RegistrationDraft draft,
+    String userId,
+  ) async {
     final bytes = await draft.document.readAsBytes();
     if (bytes.isEmpty) {
       throw StateError(
@@ -215,7 +314,7 @@ class AuthService {
       '_',
     );
     final objectPath =
-        '${user.id}/${DateTime.now().toUtc().microsecondsSinceEpoch}_$fileName';
+        '$userId/${DateTime.now().toUtc().microsecondsSinceEpoch}_$fileName';
     await _client.storage
         .from(SupabaseConfig.kycBucket)
         .uploadBinary(
@@ -230,45 +329,6 @@ class AuthService {
             },
           ),
         );
-
-    Map<String, dynamic> account;
-    try {
-      account = await _client
-          .from('users')
-          .insert({
-            'id': user.id,
-            'email': draft.email.trim(),
-            'role': draft.role.value,
-            'full_name': draft.fullName,
-            'is_verified': false,
-            if (draft.phone != null) 'phone': draft.phone!.trim(),
-            'kyc_document_path': objectPath,
-          })
-          .select('id,email,role,full_name,is_verified,phone,kyc_document_path')
-          .single();
-    } on PostgrestException {
-      await _client.storage.from(SupabaseConfig.kycBucket).remove([objectPath]);
-      rethrow;
-    }
-
-    String? nim;
-    if (draft.role == AuthRole.borrower) {
-      final borrower = await _client
-          .from('borrower_profiles')
-          .insert({
-            'user_id': user.id,
-            'email': draft.email.trim(),
-            'full_name': draft.fullName,
-            'nim': draft.nim?.trim(),
-            'gpa': gpa,
-            'bank_account': draft.bankAccount?.trim(),
-            'is_verified': false,
-          })
-          .select('nim')
-          .single();
-      nim = borrower['nim'] as String?;
-    }
-
-    return AuthProfile.fromUserJson(account, nim: nim);
+    return objectPath;
   }
 }

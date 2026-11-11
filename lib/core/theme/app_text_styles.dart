@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:myapp/core/theme/app_colors.dart';
 
-/// Gaya teks standar. Font (Plus Jakarta Sans) diatur di AppTheme,
-/// jadi di sini cukup ukuran, ketebalan, dan warna.
 class AppText {
   AppText._();
 

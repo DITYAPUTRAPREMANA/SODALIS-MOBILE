@@ -58,7 +58,7 @@ class Loan {
   final int dependents;
   final int aiScore;
   final String riskTier;
-  final String status; // 'pending', 'approved', 'active', 'paid', 'rejected'
+  final String status;
   final int fundedAmount;
   final int repaidAmount;
   final int repaidInstallments;

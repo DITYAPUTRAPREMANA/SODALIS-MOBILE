@@ -6,7 +6,6 @@ const kCardShadow = [
   BoxShadow(color: Color(0x100B1B3F), blurRadius: 16, offset: Offset(0, 4)),
 ];
 
-/// Kartu putih standar dengan sudut membulat dan bayangan halus.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -55,7 +54,6 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// Kotak ungu muda di dalam kartu (untuk ringkasan angka, info, dsb).
 class AppTile extends StatelessWidget {
   const AppTile({
     super.key,

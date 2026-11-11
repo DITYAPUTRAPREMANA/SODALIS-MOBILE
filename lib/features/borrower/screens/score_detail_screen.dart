@@ -40,7 +40,7 @@ class _ScoreDetailScreenState extends State<ScoreDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Gunakan draft dari BorrowerService atau fallback jika dibuka langsung
+
     final input = BorrowerService.instance.draftInput ??
         const AiScoringInput(
           amount: 5000000,

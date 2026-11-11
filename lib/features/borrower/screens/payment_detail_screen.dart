@@ -69,7 +69,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Ambil cicilan berikutnya yang belum dibayar atau cicilan pertama
+
     final unpaid = _service.getNextUnpaidInstallment();
     final inst =
         unpaid ??

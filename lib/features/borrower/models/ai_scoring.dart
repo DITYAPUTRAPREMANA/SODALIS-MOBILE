@@ -57,4 +57,3 @@ class AiScoringResult {
   final String summary;
   final List<String> keyFactors;
 }
-

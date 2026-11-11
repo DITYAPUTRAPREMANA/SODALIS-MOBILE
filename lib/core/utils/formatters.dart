@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-/// 5000000 -> "Rp 5.000.000"
 String formatRupiah(num value, {bool withSymbol = true}) {
   final digits = value.round().abs().toString();
   final buffer = StringBuffer();
@@ -12,11 +11,9 @@ String formatRupiah(num value, {bool withSymbol = true}) {
   return '$sign${withSymbol ? 'Rp ' : ''}$buffer';
 }
 
-/// "Rp 5.000.000" -> 5000000
 int parseRupiah(String text) =>
     int.tryParse(text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
-/// Memberi titik pemisah ribuan saat mengetik nominal.
 class ThousandsSeparatorFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -33,7 +30,6 @@ class ThousandsSeparatorFormatter extends TextInputFormatter {
   }
 }
 
-/// 2 menit 5 detik -> "02:05", 1 jam -> "01:00:00"
 String formatDuration(Duration d) {
   String two(int n) => n.toString().padLeft(2, '0');
   final h = d.inHours;

@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import 'package:myapp/core/theme/app_colors.dart';
 import 'package:myapp/core/theme/app_text_styles.dart';
+import 'package:myapp/core/utils/banks.dart';
 
-/// Label di atas input: "Full Name *" + elemen kanan opsional (badge/link).
 class FieldLabel extends StatelessWidget {
   const FieldLabel(this.text, {super.key, this.required = false, this.trailing});
 
@@ -92,7 +92,6 @@ InputDecoration appInputDecoration({
   );
 }
 
-/// Input teks standar (sudah bisa diketik, bukan teks statis).
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -182,7 +181,6 @@ class AppTextField extends StatelessWidget {
   }
 }
 
-/// Dropdown dengan gaya yang sama dengan AppTextField.
 class AppDropdown extends StatelessWidget {
   const AppDropdown({
     super.key,
@@ -233,7 +231,6 @@ class AppDropdown extends StatelessWidget {
   }
 }
 
-/// Pilihan berbentuk pil (nominal pinjaman, tenor).
 class AppChoiceChips extends StatelessWidget {
   const AppChoiceChips({
     super.key,
@@ -303,7 +300,6 @@ class AppChoiceChips extends StatelessWidget {
   }
 }
 
-/// Toggle tersegmentasi (NO / YES, Upcoming / Paid History).
 class AppSegmented extends StatelessWidget {
   const AppSegmented({
     super.key,
@@ -380,7 +376,6 @@ class AppSegmented extends StatelessWidget {
   }
 }
 
-/// Input kode OTP 6 digit.
 class OtpInput extends StatefulWidget {
   const OtpInput({super.key, this.length = 6, required this.onChanged});
 
@@ -467,7 +462,6 @@ class _OtpInputState extends State<OtpInput> {
   }
 }
 
-/// Kotak unggah dokumen (KHS, KTP).
 class UploadBox extends StatelessWidget {
   const UploadBox({
     super.key,
@@ -533,7 +527,6 @@ class UploadBox extends StatelessWidget {
   }
 }
 
-/// Pil filter horizontal (All, Pending Funding, Active, ...).
 class FilterPills extends StatelessWidget {
   const FilterPills({super.key, required this.options, required this.selected, required this.onChanged});
 
@@ -572,6 +565,46 @@ class FilterPills extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class BankDropdown extends StatelessWidget {
+  const BankDropdown({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.label = 'Bank',
+  });
+
+  final String? value;
+  final ValueChanged<String?> onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FieldLabel(label),
+        DropdownButtonFormField<String>(
+          initialValue: value,
+          isExpanded: true,
+          menuMaxHeight: 320,
+          decoration: appInputDecoration(
+            hint: 'Pilih bank',
+            prefixIcon: Icons.account_balance_outlined,
+          ),
+          items: [
+            for (final b in supportedBanks)
+              DropdownMenuItem(
+                value: b.code,
+                child: Text(b.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }
