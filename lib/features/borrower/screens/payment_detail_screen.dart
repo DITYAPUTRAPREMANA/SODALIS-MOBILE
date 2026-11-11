@@ -69,24 +69,56 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     final unpaid = _service.getNextUnpaidInstallment();
-    final inst =
+    final Installment? inst =
         unpaid ??
         (_service.currentInstallments.isNotEmpty
             ? _service.currentInstallments.first
-            : Installment(
-                id: 'fallback_inst',
-                loanId: 'fallback_loan',
-                installmentNumber: 4,
-                totalInstallments: 6,
-                amount: 933333,
-                principalAmount: 833333,
-                serviceFee: 100000,
-                dueDate: DateTime.now().add(const Duration(days: 5)),
-                vaNumber: '8808 0812 9942 819',
-                transactionId: 'TRX-20241120-8194',
-              ));
+            : null);
+
+    if (inst == null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              const TitleTopBar('Payment Details'),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.receipt_long_outlined,
+                          size: 56,
+                          color: AppColors.textMuted,
+                        ),
+                        const SizedBox(height: 16),
+                        Text('Tidak Ada Tagihan Aktif', style: AppText.h2),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Tagihan cicilan hanya muncul setelah pengajuan pinjaman disetujui dan berstatus aktif.',
+                          textAlign: TextAlign.center,
+                          style: AppText.body.copyWith(
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        AppButton(
+                          label: 'Kembali',
+                          onPressed: () => safeBack(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     final trxId =
         inst.transactionId ?? 'TRX-${inst.id.substring(0, 8).toUpperCase()}';
