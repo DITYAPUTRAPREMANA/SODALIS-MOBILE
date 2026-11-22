@@ -10,15 +10,16 @@ import 'package:myapp/features/auth/screens/splash_screen.dart';
 import 'package:myapp/features/auth/screens/verify_email_screen.dart';
 import 'package:myapp/features/auth/screens/waiting_verification_screen.dart';
 import 'package:myapp/features/borrower/screens/apply_loan_screen.dart';
+import 'package:myapp/features/borrower/screens/application_status_screen.dart';
 import 'package:myapp/features/borrower/screens/borrower_dashboard_screen.dart';
 import 'package:myapp/features/borrower/screens/my_loans_screen.dart';
 import 'package:myapp/features/borrower/screens/payment_detail_screen.dart';
 import 'package:myapp/features/borrower/screens/payment_gateway_screen.dart';
 import 'package:myapp/features/borrower/screens/payments_screen.dart';
-import 'package:myapp/features/borrower/screens/score_detail_screen.dart';
 import 'package:myapp/features/investor/screens/investor_dashboard_screen.dart';
 import 'package:myapp/features/investor/screens/investor_portfolio_screen.dart';
 import 'package:myapp/features/investor/screens/loan_marketplace_screen.dart';
+import 'package:myapp/features/investor/screens/score_detail_screen.dart';
 import 'package:myapp/features/kyc/screens/borrower_registration_screen.dart';
 import 'package:myapp/features/kyc/screens/investor_registration_screen.dart';
 
@@ -47,7 +48,7 @@ class AppRoutes {
   // Borrower
   static const borrowerDashboard = '/borrower';
   static const applyLoan = '/borrower/apply';
-  static const scoreDetail = '/borrower/score';
+  static const applicationStatus = '/borrower/applications/:loanId/status';
   static const myLoans = '/borrower/loans';
   static const payments = '/borrower/payments';
   static const paymentDetail = '/borrower/payments/detail';
@@ -57,6 +58,13 @@ class AppRoutes {
   static const investorDashboard = '/investor';
   static const marketplace = '/investor/marketplace';
   static const portfolio = '/investor/portfolio';
+  static const investorScoreDetail = '/investor/loans/:loanId/score';
+
+  static String applicationStatusPath(String loanId) =>
+      '/borrower/applications/${Uri.encodeComponent(loanId)}/status';
+
+  static String investorScoreDetailPath(String loanId) =>
+      '/investor/loans/${Uri.encodeComponent(loanId)}/score';
 }
 
 GoRoute _page(String path, Widget screen) =>
@@ -142,7 +150,11 @@ final GoRouter appRouter = GoRouter(
     ),
     _page(AppRoutes.borrowerDashboard, const BorrowerDashboardScreen()),
     _page(AppRoutes.applyLoan, const ApplyLoanScreen()),
-    _page(AppRoutes.scoreDetail, const ScoreDetailScreen()),
+    GoRoute(
+      path: AppRoutes.applicationStatus,
+      builder: (context, state) =>
+          ApplicationStatusScreen(loanId: state.pathParameters['loanId']!),
+    ),
     _page(AppRoutes.myLoans, const MyLoansScreen()),
     _page(AppRoutes.payments, const PaymentsScreen()),
     _page(AppRoutes.paymentDetail, const PaymentDetailScreen()),
@@ -150,6 +162,11 @@ final GoRouter appRouter = GoRouter(
     _page(AppRoutes.investorDashboard, const InvestorDashboardScreen()),
     _page(AppRoutes.marketplace, const LoanMarketplaceScreen()),
     _page(AppRoutes.portfolio, const InvestorPortfolioScreen()),
+    GoRoute(
+      path: AppRoutes.investorScoreDetail,
+      builder: (context, state) =>
+          InvestorScoreDetailScreen(loanId: state.pathParameters['loanId']!),
+    ),
   ],
 );
 

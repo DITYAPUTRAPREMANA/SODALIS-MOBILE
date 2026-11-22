@@ -5,6 +5,7 @@ class SupabaseConfig {
 
   static const url = String.fromEnvironment('SUPABASE_URL');
   static const publishableKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const aiScoringBaseUrl = String.fromEnvironment('AI_SCORING_BASE_URL');
   static const kycBucket = String.fromEnvironment(
     'SUPABASE_KYC_BUCKET',
     defaultValue: 'kyc-documents',

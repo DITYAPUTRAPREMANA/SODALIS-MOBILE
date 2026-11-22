@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/supabase_config.dart';
+import 'package:myapp/features/kyc/services/kyc_service.dart';
 
 enum AuthRole {
   borrower('borrower'),
@@ -202,34 +203,10 @@ class AuthService {
       );
     }
 
-    final bytes = await draft.document.readAsBytes();
-    if (bytes.isEmpty) {
-      throw StateError(
-        'The selected KYC document could not be read. Select it again.',
-      );
-    }
-
-    final extension = (draft.document.extension ?? '').toLowerCase();
-    final fileName = draft.document.name.replaceAll(
-      RegExp(r'[^A-Za-z0-9._-]'),
-      '_',
+    final objectPath = await KycService.instance.uploadDocument(
+      userId: user.id,
+      file: draft.document,
     );
-    final objectPath =
-        '${user.id}/${DateTime.now().toUtc().microsecondsSinceEpoch}_$fileName';
-    await _client.storage
-        .from(SupabaseConfig.kycBucket)
-        .uploadBinary(
-          objectPath,
-          bytes,
-          fileOptions: FileOptions(
-            contentType: switch (extension) {
-              'jpg' || 'jpeg' => 'image/jpeg',
-              'png' => 'image/png',
-              'pdf' => 'application/pdf',
-              _ => 'application/octet-stream',
-            },
-          ),
-        );
 
     Map<String, dynamic> account;
     try {
@@ -247,7 +224,7 @@ class AuthService {
           .select('id,email,role,full_name,is_verified,phone,kyc_document_path')
           .single();
     } on PostgrestException {
-      await _client.storage.from(SupabaseConfig.kycBucket).remove([objectPath]);
+      await KycService.instance.deleteDocument(objectPath);
       rethrow;
     }
 

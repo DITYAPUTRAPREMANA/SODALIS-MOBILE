@@ -32,7 +32,10 @@ class BorrowerDashboardScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  const Text('Universitas Udayana • CS Major', style: AppText.bodySm),
+                  const Text(
+                    'Universitas Udayana • CS Major',
+                    style: AppText.bodySm,
+                  ),
                   const SizedBox(height: 16),
                   _LoanBalanceCard(
                     onApply: () => context.push(AppRoutes.applyLoan),
@@ -45,11 +48,10 @@ class BorrowerDashboardScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _MiniStat(
-                            title: 'AI Trust Score',
-                            icon: Icons.psychology_outlined,
-                            value: '745',
-                            suffix: '/850',
-                            footer: StatusChip.navy('Excellent', dot: true),
+                            title: 'Eligibility',
+                            icon: Icons.fact_check_outlined,
+                            value: 'In Review',
+                            footer: StatusChip.pending('Pending', dot: true),
                           ),
                         ),
                         SizedBox(width: 12),
@@ -58,7 +60,10 @@ class BorrowerDashboardScreen extends StatelessWidget {
                             title: 'Active Tenor',
                             icon: Icons.calendar_month_outlined,
                             value: '12 Mo',
-                            footer: Text('Fixed 6.5% APR', style: AppText.bodySm),
+                            footer: Text(
+                              'Fixed 6.5% APR',
+                              style: AppText.bodySm,
+                            ),
                           ),
                         ),
                       ],
@@ -104,7 +109,9 @@ class BorrowerDashboardScreen extends StatelessWidget {
                   const SizedBox(height: 22),
                   Row(
                     children: [
-                      const Expanded(child: Text('Recent Activity', style: AppText.h2)),
+                      const Expanded(
+                        child: Text('Recent Activity', style: AppText.h2),
+                      ),
                       AppLink(
                         'See All',
                         trailingIcon: Icons.chevron_right,
@@ -120,7 +127,12 @@ class BorrowerDashboardScreen extends StatelessWidget {
                       children: [
                         const Row(
                           children: [
-                            IconBadge(Icons.laptop_mac, background: AppColors.navy, foreground: Colors.white, size: 44),
+                            IconBadge(
+                              Icons.laptop_mac,
+                              background: AppColors.navy,
+                              foreground: Colors.white,
+                              size: 44,
+                            ),
                             SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -132,7 +144,10 @@ class BorrowerDashboardScreen extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: AppText.h3,
                                   ),
-                                  Text('ID: #SDL-29014 • 12 Months', style: AppText.bodySm),
+                                  Text(
+                                    'ID: #SDL-29014 • 12 Months',
+                                    style: AppText.bodySm,
+                                  ),
                                 ],
                               ),
                             ),
@@ -147,8 +162,16 @@ class BorrowerDashboardScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         InfoGrid(
                           items: const [
-                            InfoItem('Disbursed', 'Rp 5.000.000', valueSize: 15),
-                            InfoItem('Installment', 'Rp 458.333 /mo', valueSize: 15),
+                            InfoItem(
+                              'Disbursed',
+                              'Rp 5.000.000',
+                              valueSize: 15,
+                            ),
+                            InfoItem(
+                              'Installment',
+                              'Rp 458.333 /mo',
+                              valueSize: 15,
+                            ),
                           ],
                         ),
                       ],
@@ -173,7 +196,10 @@ class BorrowerDashboardScreen extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: AppText.h3,
                                   ),
-                                  Text('Applied 2 days ago • Rp 3.500.000', style: AppText.bodySm),
+                                  Text(
+                                    'Applied 2 days ago • Rp 3.500.000',
+                                    style: AppText.bodySm,
+                                  ),
                                 ],
                               ),
                             ),
@@ -184,11 +210,15 @@ class BorrowerDashboardScreen extends StatelessWidget {
                         SizedBox(height: 10),
                         Row(
                           children: [
-                            Icon(Icons.smart_toy_outlined, size: 16, color: AppColors.textMuted),
+                            Icon(
+                              Icons.smart_toy_outlined,
+                              size: 16,
+                              color: AppColors.textMuted,
+                            ),
                             SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'AI Risk evaluation in progress (92% complete)',
+                                'Your application is being reviewed.',
                                 style: AppText.bodySm,
                               ),
                             ),
@@ -224,7 +254,9 @@ class _LoanBalanceCard extends StatelessWidget {
             children: [
               IconBadge(Icons.account_balance_wallet_outlined, size: 36),
               SizedBox(width: 10),
-              Expanded(child: Text('ACTIVE LOAN BALANCE', style: AppText.label)),
+              Expanded(
+                child: Text('ACTIVE LOAN BALANCE', style: AppText.label),
+              ),
               StatusChip.navy('1 Active'),
             ],
           ),
@@ -232,21 +264,35 @@ class _LoanBalanceCard extends StatelessWidget {
           const Text.rich(
             TextSpan(
               text: 'Rp ',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
               children: [
                 TextSpan(
                   text: '5.000.000',
-                  style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: AppColors.navy),
+                  style: TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
                 ),
               ],
             ),
           ),
           const Row(
             children: [
-              Expanded(child: Text('Due 15 Oct (Monthly)', style: AppText.bodySm)),
+              Expanded(
+                child: Text('Due 15 Oct (Monthly)', style: AppText.bodySm),
+              ),
               Text(
                 'Rp 458.333',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
               ),
             ],
           ),
@@ -256,12 +302,20 @@ class _LoanBalanceCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Repayment Progress',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.text),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
                 ),
               ),
               Text(
                 '16.6% (2/12 mo)',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.text),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
               ),
             ],
           ),
@@ -302,8 +356,7 @@ class _MiniStat extends StatelessWidget {
     required this.icon,
     required this.value,
     required this.footer,
-    this.suffix,
-  });
+  }) : suffix = null;
 
   final String title;
   final IconData icon;
@@ -319,8 +372,18 @@ class _MiniStat extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: AppText.bodySm.copyWith(color: AppColors.text))),
-              IconBadge(icon, background: AppColors.navy, foreground: Colors.white, size: 30),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppText.bodySm.copyWith(color: AppColors.text),
+                ),
+              ),
+              IconBadge(
+                icon,
+                background: AppColors.navy,
+                foreground: Colors.white,
+                size: 30,
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -329,7 +392,8 @@ class _MiniStat extends StatelessWidget {
               text: value,
               style: AppText.h2,
               children: [
-                if (suffix != null) TextSpan(text: ' $suffix', style: AppText.bodySm),
+                if (suffix != null)
+                  TextSpan(text: ' $suffix', style: AppText.bodySm),
               ],
             ),
           ),
