@@ -90,7 +90,80 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                           style: AppText.bodySm,
                         ),
                         const SizedBox(height: 16),
-                        if (nextPayment != null)
+                        if (_service.isLoadingInstallments &&
+                            allInstallments.isEmpty)
+                          const AppCard(
+                            padding: EdgeInsets.all(20),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text('Memuat jadwal cicilan...'),
+                              ],
+                            ),
+                          )
+                        else if (_service.installmentsError != null)
+                          AppCard(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Gagal memuat cicilan',
+                                  style: AppText.h3,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _service.installmentsError!,
+                                  style: AppText.bodySm,
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: () => _service.getInstallments(),
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Coba lagi'),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (allInstallments.isEmpty)
+                          const AppCard(
+                            padding: EdgeInsets.all(20),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.event_note_outlined,
+                                  color: AppColors.textMuted,
+                                  size: 32,
+                                ),
+                                SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Belum ada jadwal cicilan',
+                                        style: AppText.h3,
+                                      ),
+                                      Text(
+                                        'Jadwal akan muncul setelah pinjaman '
+                                        'disetujui dan dicairkan.',
+                                        style: AppText.bodySm,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (nextPayment != null)
                           _NextPaymentCard(
                             installment: nextPayment,
                             onPay: () => context.push(AppRoutes.paymentDetail),
@@ -125,62 +198,66 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                               ],
                             ),
                           ),
-                        const SizedBox(height: 14),
-                        _ProgressCard(
-                          progress: progress,
-                          paidCount: paidCount,
-                          totalCount: totalCount,
-                          remainingAmount: remainingAmount,
-                          totalAmount: totalAmount,
-                        ),
-                        const SizedBox(height: 22),
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Schedule & History',
-                                style: AppText.h2,
+                        if (allInstallments.isNotEmpty &&
+                            _service.installmentsError == null) ...[
+                          const SizedBox(height: 14),
+                          _ProgressCard(
+                            progress: progress,
+                            paidCount: paidCount,
+                            totalCount: totalCount,
+                            remainingAmount: remainingAmount,
+                            totalAmount: totalAmount,
+                          ),
+                          const SizedBox(height: 22),
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Schedule & History',
+                                  style: AppText.h2,
+                                ),
                               ),
-                            ),
-                            AppLink(
-                              'View Loans',
-                              onTap: () => context.push(AppRoutes.myLoans),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        AppSegmented(
-                          options: [
-                            'Upcoming (${upcoming.length})',
-                            'Paid History (${paid.length})',
-                          ],
-                          selectedIndex: _tab,
-                          onChanged: (i) => setState(() => _tab = i),
-                        ),
-                        const SizedBox(height: 12),
-                        if (items.isEmpty)
-                          AppCard(
-                            padding: const EdgeInsets.all(24),
-                            child: Center(
-                              child: Text(
-                                _tab == 0
-                                    ? 'Tidak ada cicilan mendatang.'
-                                    : 'Belum ada riwayat pembayaran.',
-                                style: AppText.bodySm,
+                              AppLink(
+                                'View Loans',
+                                onTap: () => context.push(AppRoutes.myLoans),
                               ),
-                            ),
-                          )
-                        else
-                          for (final item in items) ...[
-                            _InstallmentTile(
-                              item: item,
-                              urgent: _tab == 0 && item == items.first,
-                              onTap: _tab == 0
-                                  ? () => context.push(AppRoutes.paymentDetail)
-                                  : null,
-                            ),
-                            const SizedBox(height: 10),
-                          ],
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          AppSegmented(
+                            options: [
+                              'Upcoming (${upcoming.length})',
+                              'Paid History (${paid.length})',
+                            ],
+                            selectedIndex: _tab,
+                            onChanged: (i) => setState(() => _tab = i),
+                          ),
+                          const SizedBox(height: 12),
+                          if (items.isEmpty)
+                            AppCard(
+                              padding: const EdgeInsets.all(24),
+                              child: Center(
+                                child: Text(
+                                  _tab == 0
+                                      ? 'Tidak ada cicilan mendatang.'
+                                      : 'Belum ada riwayat pembayaran.',
+                                  style: AppText.bodySm,
+                                ),
+                              ),
+                            )
+                          else
+                            for (final item in items) ...[
+                              _InstallmentTile(
+                                item: item,
+                                urgent: _tab == 0 && item == items.first,
+                                onTap: _tab == 0
+                                    ? () =>
+                                          context.push(AppRoutes.paymentDetail)
+                                    : null,
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                        ],
                       ],
                     ),
                   ),

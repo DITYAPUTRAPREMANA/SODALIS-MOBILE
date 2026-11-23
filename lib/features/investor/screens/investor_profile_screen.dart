@@ -7,7 +7,6 @@ import 'package:myapp/core/utils/banks.dart';
 import 'package:myapp/core/widgets/widgets.dart';
 import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/features/investor/models/investor_models.dart';
-import 'package:myapp/features/investor/services/investor_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 class InvestorProfileScreen extends StatefulWidget {
@@ -18,13 +17,62 @@ class InvestorProfileScreen extends StatefulWidget {
 }
 
 class _InvestorProfileScreenState extends State<InvestorProfileScreen> {
-  final _service = InvestorService.instance;
+  InvestorProfile? _profile;
+  bool _loadingProfile = true;
+  String? _profileError;
   bool _signingOut = false;
 
   @override
   void initState() {
     super.initState();
-    _service.refreshProfile();
+    _refreshProfile();
+  }
+
+  Future<void> _refreshProfile() async {
+    if (mounted) {
+      setState(() {
+        _loadingProfile = true;
+        _profileError = null;
+      });
+    }
+
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) {
+        throw StateError('Silakan login kembali untuk melihat profil.');
+      }
+
+      final row = await client
+          .from('investor_profiles')
+          .select(
+            'id,user_id,full_name,email,phone,investor_type,bank_name,'
+            'bank_account,total_invested,total_return,is_verified',
+          )
+          .eq('user_id', user.id)
+          .maybeSingle();
+      if (row == null) {
+        throw StateError('Profil investor tidak ditemukan.');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _profile = InvestorProfile.fromJson(Map<String, dynamic>.from(row));
+        _loadingProfile = false;
+      });
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _profileError = error.message;
+        _loadingProfile = false;
+      });
+    } on StateError catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _profileError = error.message;
+        _loadingProfile = false;
+      });
+    }
   }
 
   static String _initials(String name) {
@@ -41,7 +89,9 @@ class _InvestorProfileScreenState extends State<InvestorProfileScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar dari akun?'),
-        content: const Text('Anda perlu login kembali untuk mengakses Sodalis.'),
+        content: const Text(
+          'Anda perlu login kembali untuk mengakses Sodalis.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -62,7 +112,6 @@ class _InvestorProfileScreenState extends State<InvestorProfileScreen> {
     setState(() => _signingOut = true);
     try {
       await AuthService.instance.signOut();
-      _service.reset();
       if (mounted) context.go(AppRoutes.login);
     } on AuthException catch (e) {
       if (mounted) showInfo(context, e.message);
@@ -84,132 +133,156 @@ class _InvestorProfileScreenState extends State<InvestorProfileScreen> {
       builder: (_) => _EditInvestorProfileSheet(profile: p),
     );
     if (saved == true && mounted) {
-      showInfo(context, 'Profil investor berhasil diperbarui.');
+      await _refreshProfile();
+      if (mounted) {
+        showInfo(
+          context,
+          _profileError == null
+              ? 'Profil investor berhasil diperbarui.'
+              : 'Profil tersimpan, tetapi gagal memuat ulang: $_profileError',
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _service,
-      builder: (context, _) {
-        final p = _service.profile;
-        return Scaffold(
-          body: SafeArea(
-            child: Column(
-              children: [
-                const TitleTopBar('Investor Profile'),
-                Expanded(
-                  child: p == null
-                      ? const Center(child: CircularProgressIndicator())
-                      : RefreshIndicator(
-                          onRefresh: _service.refreshProfile,
-                          child: ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                            children: [
-                              AppCard(
-                                padding: const EdgeInsets.all(20),
-                                child: Column(
-                                  children: [
-                                    InitialsAvatar(
-                                      _initials(p.fullName),
-                                      size: 72,
+    final p = _profile;
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            const TitleTopBar('Investor Profile'),
+            Expanded(
+              child: _loadingProfile && p == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : p == null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _profileError ?? 'Profil tidak tersedia.',
+                              textAlign: TextAlign.center,
+                              style: AppText.bodySm,
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: _refreshProfile,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Coba lagi'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _refreshProfile,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        children: [
+                          if (_profileError != null) ...[
+                            AppCard(
+                              child: Text(
+                                'Gagal memuat ulang profil: $_profileError',
+                                style: const TextStyle(color: AppColors.error),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          AppCard(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              children: [
+                                InitialsAvatar(_initials(p.fullName), size: 72),
+                                const SizedBox(height: 12),
+                                Text(
+                                  p.fullName,
+                                  textAlign: TextAlign.center,
+                                  style: AppText.h2,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(p.email, style: AppText.bodySm),
+                                const SizedBox(height: 10),
+                                p.isVerified
+                                    ? const StatusChip.success(
+                                        'Verified Investor',
+                                        icon: Icons.verified,
+                                      )
+                                    : const StatusChip.pending('Under Review'),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          AppCard(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'INVESTMENT SUMMARY',
+                                  style: AppText.label,
+                                ),
+                                const SizedBox(height: 10),
+                                InfoGrid(
+                                  items: [
+                                    InfoItem(
+                                      'Total Invested',
+                                      formatRupiah(p.totalInvested),
+                                      valueSize: 16,
                                     ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      p.fullName,
-                                      textAlign: TextAlign.center,
-                                      style: AppText.h2,
+                                    InfoItem(
+                                      'Total Return',
+                                      formatRupiah(p.totalReturn),
+                                      valueSize: 16,
+                                      valueColor: AppColors.success,
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(p.email, style: AppText.bodySm),
-                                    const SizedBox(height: 10),
-                                    p.isVerified
-                                        ? const StatusChip.success(
-                                            'Verified Investor',
-                                            icon: Icons.verified,
-                                          )
-                                        : const StatusChip.pending(
-                                            'Under Review',
-                                          ),
                                   ],
                                 ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _Section(
+                            title: 'Account & Payout Bank',
+                            rows: [
+                              _Row('Investor Type', p.investorType),
+                              _Row('Phone', _orDash(p.phone)),
+                              _Row(
+                                'Bank',
+                                bankByCode(p.bankName)?.name ??
+                                    _orDash(p.bankName),
                               ),
-                              const SizedBox(height: 16),
-                              AppCard(
-                                padding: const EdgeInsets.all(18),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'INVESTMENT SUMMARY',
-                                      style: AppText.label,
-                                    ),
-                                    const SizedBox(height: 10),
-                                    InfoGrid(
-                                      items: [
-                                        InfoItem(
-                                          'Total Invested',
-                                          formatRupiah(p.totalInvested),
-                                          valueSize: 16,
-                                        ),
-                                        InfoItem(
-                                          'Total Return',
-                                          formatRupiah(p.totalReturn),
-                                          valueSize: 16,
-                                          valueColor: AppColors.success,
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              _Section(
-                                title: 'Account & Payout Bank',
-                                rows: [
-                                  _Row('Investor Type', p.investorType),
-                                  _Row('Phone', _orDash(p.phone)),
-                                  _Row(
-                                    'Bank',
-                                    bankByCode(p.bankName)?.name ??
-                                        _orDash(p.bankName),
-                                  ),
-                                  _Row(
-                                    'Account Number',
-                                    _orDash(p.bankAccount),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 16),
-                              AppButton(
-                                label: 'Edit Profile',
-                                icon: Icons.edit_outlined,
-                                variant: AppButtonVariant.soft,
-                                onPressed: () => _openEdit(p),
-                              ),
-                              const SizedBox(height: 10),
-                              AppButton(
-                                label: _signingOut ? 'Keluar...' : 'Logout',
-                                icon: Icons.logout,
-                                variant: AppButtonVariant.outline,
-                                onPressed:
-                                    _signingOut ? null : _confirmSignOut,
-                              ),
+                              _Row('Account Number', _orDash(p.bankAccount)),
                             ],
                           ),
-                        ),
-                ),
-              ],
+                          const SizedBox(height: 16),
+                          AppButton(
+                            label: 'Edit Profile',
+                            icon: Icons.edit_outlined,
+                            variant: AppButtonVariant.soft,
+                            onPressed: () => _openEdit(p),
+                          ),
+                          const SizedBox(height: 10),
+                          AppButton(
+                            label: _signingOut ? 'Keluar...' : 'Logout',
+                            icon: Icons.logout,
+                            variant: AppButtonVariant.outline,
+                            onPressed: _signingOut ? null : _confirmSignOut,
+                          ),
+                        ],
+                      ),
+                    ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 
-  static String _orDash(String? v) =>
-      (v == null || v.trim().isEmpty) ? '-' : v;
+  static String _orDash(String? v) => (v == null || v.trim().isEmpty) ? '-' : v;
 }
 
 class _Row {
@@ -298,14 +371,37 @@ class _EditInvestorProfileSheetState extends State<_EditInvestorProfileSheet> {
       _error = null;
     });
     try {
-      await InvestorService.instance.updateProfileFields(
-        phone: _phone.text.trim(),
-        investorType: _investorType,
-        bankName: _bankName,
-        bankAccount: _bank.text.trim().isEmpty ? null : _bank.text.trim(),
-      );
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) {
+        throw StateError('Silakan login kembali untuk mengubah profil.');
+      }
+      final updated = await client
+          .from('investor_profiles')
+          .update({
+            'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+            'investor_type': _investorType,
+            'bank_name': _bankName,
+            'bank_account': _bank.text.trim().isEmpty
+                ? null
+                : _bank.text.trim(),
+          })
+          .eq('id', widget.profile.id)
+          .eq('user_id', user.id)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('Profil tidak ditemukan atau tidak dapat diubah.');
+      }
       if (mounted) Navigator.of(context).pop(true);
-    } catch (e) {
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Gagal menyimpan: ${e.message}';
+        });
+      }
+    } on StateError catch (e) {
       if (mounted) {
         setState(() {
           _saving = false;

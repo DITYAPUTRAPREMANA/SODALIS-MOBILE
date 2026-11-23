@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:myapp/core/supabase_config.dart';
 import 'package:myapp/core/widgets/widgets.dart';
 import 'package:myapp/features/investor/models/investor_models.dart';
-import 'package:myapp/features/investor/services/investor_service.dart';
 
-Future<void> showFundLoanSheet(BuildContext context, MarketplaceLoan item) async {
+Future<void> showFundLoanSheet(
+  BuildContext context,
+  MarketplaceLoan item,
+) async {
   final funded = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -57,13 +61,18 @@ class _FundLoanSheetState extends State<_FundLoanSheet> {
 
   Future<void> _submit() async {
     final amount = _amount;
+    if (item.remaining <= 0) {
+      setState(() => _error = 'Pinjaman ini sudah terpenuhi.');
+      return;
+    }
     if (amount < _minAmount) {
       setState(() => _error = 'Minimal pendanaan ${formatRupiah(_minAmount)}.');
       return;
     }
     if (amount > item.remaining) {
       setState(
-        () => _error = 'Maksimal ${formatRupiah(item.remaining)} (sisa kebutuhan).',
+        () => _error =
+            'Maksimal ${formatRupiah(item.remaining)} (sisa kebutuhan).',
       );
       return;
     }
@@ -72,16 +81,30 @@ class _FundLoanSheetState extends State<_FundLoanSheet> {
       _error = null;
     });
     try {
-      await InvestorService.instance.fundLoan(
-        loanId: item.loan.id,
-        amount: amount,
+      if (!SupabaseConfig.isConfigured) {
+        throw StateError(
+          'Supabase is not configured. Pass SUPABASE_URL and '
+          'SUPABASE_ANON_KEY with --dart-define.',
+        );
+      }
+
+      await Supabase.instance.client.rpc(
+        'fund_loan',
+        params: {'p_loan_id': item.loan.id, 'p_amount': amount},
       );
       if (mounted) Navigator.of(context).pop(true);
-    } catch (e) {
+    } on PostgrestException catch (error) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = e.toString().replaceFirst('Exception: ', '');
+          _error = error.message;
+        });
+      }
+    } on StateError catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = error.message;
         });
       }
     }
@@ -113,8 +136,16 @@ class _FundLoanSheetState extends State<_FundLoanSheet> {
             const SizedBox(height: 14),
             InfoGrid(
               items: [
-                InfoItem('Loan Amount', formatRupiah(loan.amount), valueSize: 15),
-                InfoItem('Remaining', formatRupiah(item.remaining), valueSize: 15),
+                InfoItem(
+                  'Loan Amount',
+                  formatRupiah(loan.amount),
+                  valueSize: 15,
+                ),
+                InfoItem(
+                  'Remaining',
+                  formatRupiah(item.remaining),
+                  valueSize: 15,
+                ),
                 InfoItem('Tenor', '${loan.tenorMonths} Months', valueSize: 15),
                 InfoItem(
                   'Est. APR',

@@ -195,7 +195,75 @@ await supabase.auth.verifyOTP(
 
 There are no magic-link redirects or deep-link callbacks in this flow.
 
-## 6. Supabase Configuration
+## 6. Role-Based Loan API and AI Score Isolation
+
+The Flutter code expects FastAPI to implement these authenticated endpoints:
+
+| Method and path | Role | Response |
+| --- | --- | --- |
+| `POST /api/v1/borrower/loans` | Borrower | General loan status only |
+| `GET /api/v1/borrower/loans` | Borrower | Current user's general loan statuses only |
+| `GET /api/v1/borrower/loans/{id}/status` | Borrower | General status for a loan owned by the current user |
+| `GET /api/v1/investor/loans` | Investor | Marketplace loans and investor-visible metrics |
+| `GET /api/v1/investor/loans/{id}` | Investor | Investor dossier, including AI metrics |
+
+`POST /api/v1/borrower/loans` expects the following JSON body:
+
+```json
+{
+  "amount": 5000000,
+  "tenor_months": 6,
+  "purpose": "Tuition Fee / UKT Semester",
+  "major": "Computer Science",
+  "home_ownership": "Family Owned",
+  "parent_job": "Private Corporate Employee",
+  "residence_type": "Permanent Residence (Rumah Sendiri)",
+  "previous_loan": false,
+  "working_student": true,
+  "payment_history_months": 12,
+  "parental_income": 7500000,
+  "sks": 21,
+  "attendance": 96,
+  "gpa": 3.78,
+  "dependents": 2
+}
+```
+
+Borrower endpoints should return objects with `id`, `loan_code`, `amount`,
+`tenor_months`, `purpose`, `status`, `eligibility_status`, and `created_at`.
+Do not include internal scoring fields in these responses. Investor endpoints
+return the same general loan fields plus `borrower_alias`, `university`,
+`major`, `monthly_installment`, `ai_score`, `risk_tier`, `ai_trust_score`, and
+`score_tier`. These are API contracts for the Flutter implementation; the
+FastAPI backend must be implemented/configured to match them.
+
+Every request sends the current Supabase access token as a Bearer token. FastAPI
+must validate that JWT and enforce the role and row ownership server-side.
+Borrower response schemas must not contain `ai_score`, `risk_tier`,
+`ai_trust_score`, or `score_tier`; filtering those values in Flutter is not an
+authorization control. Investors should receive only the borrower information
+needed for due diligence, not email, NIM, bank account, or KYC file paths.
+
+The Flutter model at `features/borrower/models/borrower_loan_model.dart`
+intentionally has no AI score properties. Investor score values are modeled
+only in `features/investor/models/investor_loan_model.dart`. Client-side route
+guards are additional UX protection; they do not replace FastAPI authorization
+or Supabase RLS.
+
+`API_BASE_URL` is the FastAPI origin, such as the current ngrok HTTPS URL.
+Ngrok URLs may change and should not be hardcoded in source. The UI and DTOs
+assume the endpoint paths and JSON field names listed above; adjust them to
+match the actual FastAPI contract.
+
+The KYC upload service validates PDF/image files, re-encodes images as JPEG
+(maximum width 2000 px), and enforces a 5 MB limit on the uploaded file. PDF
+files are uploaded without image processing.
+
+Supabase Flutter already persists the authentication session. The app does not
+copy its JWT into a second AES-encrypted store; the API client reads the active
+session token when sending each request.
+
+## 7. Supabase and API Configuration
 
 Pass the Supabase project URL, publishable/anon key, and optional bucket name
 when running the app:
@@ -204,7 +272,8 @@ when running the app:
 flutter run \
   --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
   --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY \
-  --dart-define=SUPABASE_KYC_BUCKET=kyc-documents
+  --dart-define=SUPABASE_KYC_BUCKET=kyc-documents \
+  --dart-define=API_BASE_URL=https://YOUR-NGROK-DOMAIN.ngrok-free.app
 ```
 
 Configure Supabase Auth email templates to display `{{ .Token }}` as the

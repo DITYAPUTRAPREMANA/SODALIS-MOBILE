@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:myapp/core/theme/app_colors.dart';
 import 'package:myapp/core/theme/app_text_styles.dart';
 import 'package:myapp/core/utils/app_assets.dart';
 import 'package:myapp/core/widgets/app_status.dart';
-import 'package:myapp/features/borrower/services/borrower_service.dart';
-import 'package:myapp/features/investor/services/investor_service.dart';
+import 'package:myapp/features/auth/services/auth_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
-class PortalHeader extends StatelessWidget {
+class PortalHeader extends StatefulWidget {
   const PortalHeader({super.key, this.isInvestor = false});
 
   final bool isInvestor;
+
+  @override
+  State<PortalHeader> createState() => _PortalHeaderState();
+}
+
+class _PortalHeaderState extends State<PortalHeader> {
+  late final Future<AuthProfile?> _profile = AuthService.instance
+      .currentProfile();
 
   static String _initials(String name) {
     final parts = name
@@ -25,8 +31,40 @@ class PortalHeader extends StatelessWidget {
         .toUpperCase();
   }
 
+  void _showProfile(AuthProfile profile) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          widget.isInvestor ? 'Investor Profile' : 'Borrower Profile',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(profile.fullName, style: AppText.h3),
+            const SizedBox(height: 4),
+            Text(profile.email, style: AppText.bodySm),
+            const SizedBox(height: 12),
+            Text(
+              profile.isVerified ? 'Verified' : 'Under Review',
+              style: AppText.bodySm,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isInvestor = widget.isInvestor;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
       decoration: const BoxDecoration(
@@ -85,23 +123,16 @@ class PortalHeader extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          ListenableBuilder(
-            listenable: isInvestor
-                ? InvestorService.instance
-                : BorrowerService.instance,
-            builder: (context, _) {
-              final name = isInvestor
-                  ? (InvestorService.instance.profile?.fullName ?? '')
-                  : BorrowerService.instance.currentProfile.fullName;
+          FutureBuilder<AuthProfile?>(
+            future: _profile,
+            builder: (context, snapshot) {
+              final profile = snapshot.data;
+              final name = profile?.fullName ?? '';
               return Tooltip(
                 message: 'My Profile',
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: () => context.push(
-                    isInvestor
-                        ? AppRoutes.investorProfile
-                        : AppRoutes.borrowerProfile,
-                  ),
+                  onTap: profile == null ? null : () => _showProfile(profile),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
                     child: InitialsAvatar(_initials(name), size: 36),

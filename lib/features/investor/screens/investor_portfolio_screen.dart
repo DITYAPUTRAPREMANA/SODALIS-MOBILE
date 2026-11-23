@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:myapp/core/supabase_config.dart';
 import 'package:myapp/core/widgets/widgets.dart';
 import 'package:myapp/features/investor/models/investor_models.dart';
-import 'package:myapp/features/investor/services/investor_service.dart';
 import 'package:myapp/features/investor/widgets/fund_loan_sheet.dart';
 import 'package:myapp/features/investor/widgets/investor_state.dart';
-import 'package:myapp/routes/app_router.dart';
+import 'package:myapp/features/investor/screens/investor_ledger_screen.dart';
 
 class InvestorPortfolioScreen extends StatefulWidget {
   const InvestorPortfolioScreen({super.key});
@@ -17,13 +17,122 @@ class InvestorPortfolioScreen extends StatefulWidget {
 }
 
 class _InvestorPortfolioScreenState extends State<InvestorPortfolioScreen> {
-  final _service = InvestorService.instance;
+  List<Investment> _investments = [];
+  List<InvestorReturn> _returns = [];
+  bool _isLoading = false;
+  bool _hasLoaded = false;
+  String? _error;
   int _tab = 0;
 
   @override
   void initState() {
     super.initState();
-    _service.refreshAll();
+    _refreshAll();
+  }
+
+  Future<void> _refreshAll() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
+
+    try {
+      if (!SupabaseConfig.isConfigured) {
+        throw StateError(
+          'Supabase is not configured. Pass SUPABASE_URL and '
+          'SUPABASE_ANON_KEY with --dart-define.',
+        );
+      }
+
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) {
+        throw StateError('Sign in as an investor to view your portfolio.');
+      }
+
+      final profile = await client
+          .from('investor_profiles')
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      if (profile == null) {
+        throw StateError('Investor profile was not found.');
+      }
+
+      final investmentRows = await client
+          .from('investments')
+          .select(
+            'id,investor_id,loan_id,investment_code,amount,investor_share,'
+            'annual_yield_rate,status,returned_amount,created_at,'
+            'loans(id,borrower_id,loan_code,borrower_name,major,amount,'
+            'tenor_months,monthly_interest_rate,interest_amount,total_amount,'
+            'monthly_installment,purpose,status,funded_amount,repaid_amount,'
+            'repaid_installments,created_at,updated_at,'
+            'borrower_profiles(university,semester))',
+          )
+          .eq('investor_id', profile['id'])
+          .order('created_at', ascending: false);
+      final returnRows = await client
+          .from('investor_returns')
+          .select(
+            'id,investment_id,loan_id,installment_number,amount,'
+            'principal_amount,yield_amount,received_at',
+          )
+          .eq('investor_id', profile['id'])
+          .eq('status', 'settled')
+          .order('received_at', ascending: false);
+
+      if (!mounted) return;
+      setState(() {
+        _investments = investmentRows
+            .map((row) => Investment.fromJson(Map<String, dynamic>.from(row)))
+            .toList(growable: false);
+        _returns = returnRows
+            .map(
+              (row) => InvestorReturn.fromJson(Map<String, dynamic>.from(row)),
+            )
+            .toList(growable: false);
+        _hasLoaded = true;
+      });
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _hasLoaded = true;
+      });
+    } on StateError catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _hasLoaded = true;
+      });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  int get _totalInvested =>
+      _investments.fold<int>(0, (sum, investment) => sum + investment.amount);
+
+  int get _totalReturnReceived =>
+      _returns.fold<int>(0, (sum, payout) => sum + payout.amount);
+
+  double? get _weightedApr {
+    final totalInvested = _totalInvested;
+    if (totalInvested == 0) return null;
+    final weightedRate = _investments.fold<double>(
+      0,
+      (sum, investment) => sum + investment.amount * investment.annualYieldRate,
+    );
+    return weightedRate / totalInvested * 100;
+  }
+
+  void _openLedger(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const InvestorLedgerScreen()),
+    );
   }
 
   Widget _buildContractCard(BuildContext context, Investment inv) {
@@ -180,7 +289,7 @@ class _InvestorPortfolioScreenState extends State<InvestorPortfolioScreen> {
                   variant: AppButtonVariant.soft,
                   height: 44,
                   fontSize: 13.5,
-                  onPressed: () => context.push(AppRoutes.investorLedger),
+                  onPressed: () => _openLedger(context),
                 ),
               ),
             ],
@@ -192,149 +301,144 @@ class _InvestorPortfolioScreenState extends State<InvestorPortfolioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _service,
-      builder: (context, _) {
-        final all = _service.investments;
-        final active = all.where((i) => !i.isCompleted).toList();
-        final completed = all.where((i) => i.isCompleted).toList();
-        final visible = _tab == 0
-            ? all
-            : _tab == 1
-            ? active
-            : completed;
+    final all = _investments;
+    final active = all.where((investment) => !investment.isCompleted).toList();
+    final completed = all
+        .where((investment) => investment.isCompleted)
+        .toList();
+    final visible = _tab == 0
+        ? all
+        : _tab == 1
+        ? active
+        : completed;
+    final labels = [
+      'All (${all.length})',
+      'Active (${active.length})',
+      'Paid (${completed.length})',
+    ];
 
-        final labels = [
-          'All (${all.length})',
-          'Active (${active.length})',
-          'Paid (${completed.length})',
-        ];
-
-        return Scaffold(
-          bottomNavigationBar: const AppBottomNav.investor(current: 2),
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                const PortalHeader(isInvestor: true),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: _service.refreshAll,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    return Scaffold(
+      bottomNavigationBar: const AppBottomNav.investor(current: 2),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const PortalHeader(isInvestor: true),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refreshAll,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  children: [
+                    if (_error != null)
+                      InvestorErrorBanner(
+                        message: _error!,
+                        onRetry: _refreshAll,
+                      ),
+                    Row(
                       children: [
-                        if (_service.error != null)
-                          InvestorErrorBanner(
-                            message: _service.error!,
-                            onRetry: _service.refreshAll,
+                        const Text('My Portfolio', style: AppText.h1),
+                        const SizedBox(width: 8),
+                        InitialsAvatar(
+                          '${all.length}',
+                          size: 24,
+                          background: AppColors.surfaceHigh,
+                          foreground: AppColors.primary,
+                        ),
+                        const Spacer(),
+                        AppCard(
+                          color: AppColors.surfaceHigh,
+                          shadow: false,
+                          radius: 10,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
                           ),
-                        Row(
-                          children: [
-                            const Text('My Portfolio', style: AppText.h1),
-                            const SizedBox(width: 8),
-                            InitialsAvatar(
-                              '${all.length}',
-                              size: 24,
-                              background: AppColors.surfaceHigh,
-                              foreground: AppColors.primary,
-                            ),
-                            const Spacer(),
-                            AppCard(
-                              color: AppColors.surfaceHigh,
-                              shadow: false,
-                              radius: 10,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
+                          onTap: () => _openLedger(context),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.receipt_long_outlined,
+                                size: 16,
+                                color: AppColors.navy,
                               ),
-                              onTap: () =>
-                                  context.push(AppRoutes.investorLedger),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.receipt_long_outlined,
-                                    size: 16,
-                                    color: AppColors.navy,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Ledger',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.navy,
-                                    ),
-                                  ),
-                                ],
+                              SizedBox(width: 6),
+                              Text(
+                                'Ledger',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'All student loans you have funded & active yields.',
-                          style: AppText.bodySm,
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          height: 142,
-                          child: _SummaryCarousel(
-                            totalInvested: _service.totalInvested,
-                            totalReturn: _service.totalReturnReceived,
-                            apr: _service.weightedApr,
-                            payoutCount: _service.returns.length,
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 22),
-                        const Row(
-                          children: [
-                            Expanded(
-                              child: Text('Funded Contracts', style: AppText.h2),
-                            ),
-                            Text(
-                              'Synced with Supabase',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        _PortfolioTabs(
-                          labels: labels,
-                          selected: _tab,
-                          onChanged: (i) => setState(() => _tab = i),
-                        ),
-                        const SizedBox(height: 14),
-                        if (_service.isLoading && !_service.hasLoaded)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 32),
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        else if (visible.isEmpty)
-                          const InvestorEmptyState(
-                            icon: Icons.pie_chart_outline,
-                            title: 'Belum ada kontrak pendanaan',
-                            message:
-                                'Pilih pinjaman di Marketplace untuk mulai mendanai mahasiswa.',
-                          )
-                        else
-                          for (final inv in visible) ...[
-                            _buildContractCard(context, inv),
-                            const SizedBox(height: 14),
-                          ],
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'All student loans you have funded & active yields.',
+                      style: AppText.bodySm,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 142,
+                      child: _SummaryCarousel(
+                        totalInvested: _totalInvested,
+                        totalReturn: _totalReturnReceived,
+                        apr: _weightedApr,
+                        payoutCount: _returns.length,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Row(
+                      children: [
+                        Expanded(
+                          child: Text('Funded Contracts', style: AppText.h2),
+                        ),
+                        Text(
+                          'Synced with Supabase',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _PortfolioTabs(
+                      labels: labels,
+                      selected: _tab,
+                      onChanged: (i) => setState(() => _tab = i),
+                    ),
+                    const SizedBox(height: 14),
+                    if (_isLoading && !_hasLoaded)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 32),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (visible.isEmpty)
+                      const InvestorEmptyState(
+                        icon: Icons.pie_chart_outline,
+                        title: 'Belum ada kontrak pendanaan',
+                        message:
+                            'Pilih pinjaman di Marketplace untuk mulai mendanai mahasiswa.',
+                      )
+                    else
+                      for (final inv in visible) ...[
+                        _buildContractCard(context, inv),
+                        const SizedBox(height: 14),
+                      ],
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 }
