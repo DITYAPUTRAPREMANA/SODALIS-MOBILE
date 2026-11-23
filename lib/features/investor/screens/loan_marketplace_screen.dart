@@ -142,10 +142,7 @@ class _ListingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(loan.borrowerAlias, style: AppText.h3),
-                    Text(
-                      loan.major,
-                      style: AppText.bodySm,
-                    ),
+                    Text(loan.major, style: AppText.bodySm),
                   ],
                 ),
               ),

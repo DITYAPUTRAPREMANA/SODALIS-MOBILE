@@ -43,6 +43,7 @@ class _ApplyLoanScreenState extends State<ApplyLoanScreen> {
   final _attendanceController = TextEditingController();
   final _gpaController = TextEditingController();
   final _dependentsController = TextEditingController();
+
   int _amount = 0;
   int _tenor = 6;
   String? _purpose;

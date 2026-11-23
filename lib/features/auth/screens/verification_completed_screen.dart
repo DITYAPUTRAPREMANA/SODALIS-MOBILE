@@ -20,7 +20,6 @@ class _NextStep {
   final bool current;
 }
 
-/// Akun berhasil diverifikasi, dipakai borrower dan investor.
 class VerificationCompletedScreen extends StatelessWidget {
   const VerificationCompletedScreen({super.key, required this.isInvestor});
 

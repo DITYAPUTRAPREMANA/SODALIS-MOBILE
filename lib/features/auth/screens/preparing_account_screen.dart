@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:myapp/core/widgets/widgets.dart';
 import 'package:myapp/routes/app_router.dart';
 
-/// Animasi "Preparing Your Account", lalu otomatis masuk dashboard.
 class PreparingAccountScreen extends StatefulWidget {
   const PreparingAccountScreen({super.key, required this.isInvestor});
 

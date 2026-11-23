@@ -1,17 +1,52 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:myapp/core/supabase_config.dart';
+import 'package:myapp/features/borrower/models/borrower_profile.dart';
 import 'package:myapp/features/borrower/models/borrower_loan_model.dart';
+import 'package:myapp/features/borrower/models/installment.dart';
 
-class BorrowerService {
+class BorrowerService extends ChangeNotifier {
   BorrowerService._();
 
   static final instance = BorrowerService._();
 
   static const _loanColumns =
       'id,loan_code,amount,tenor_months,purpose,status,created_at';
+  static const _installmentColumns =
+      'id,loan_id,installment_number,total_installments,amount,'
+      'principal_amount,service_fee,due_date,paid_date,status,note,tag,'
+      'payment_method,va_number,transaction_id,created_at,updated_at';
+
+  BorrowerProfile _currentProfile = const BorrowerProfile(
+    id: '',
+    fullName: '',
+    email: '',
+    phone: '',
+    university: '',
+    major: '',
+    nim: '',
+    semester: 0,
+    gpa: 0,
+    sks: 0,
+    attendanceRate: 0,
+    aiTrustScore: 0,
+    scoreTier: '',
+    creditLimit: 0,
+    usedLimit: 0,
+    isVerified: false,
+  );
+  List<Installment> _currentInstallments = [];
+  bool _isLoadingInstallments = false;
+  String? _installmentsError;
+
+  BorrowerProfile get currentProfile => _currentProfile;
+  List<Installment> get currentInstallments =>
+      List.unmodifiable(_currentInstallments);
+  bool get isLoadingInstallments => _isLoadingInstallments;
+  String? get installmentsError => _installmentsError;
 
   SupabaseClient get _client {
     if (!SupabaseConfig.isConfigured) {
@@ -109,6 +144,52 @@ class BorrowerService {
     return BorrowerLoanModel.fromJson(row);
   }
 
+  Future<void> getInstallments() async {
+    _isLoadingInstallments = true;
+    _installmentsError = null;
+    notifyListeners();
+
+    try {
+      final profile = await _borrowerProfile();
+      final loanRows = await _client
+          .from('loans')
+          .select('id')
+          .eq('borrower_id', profile['id']);
+      final loanIds = loanRows
+          .map((row) => row['id'] as String)
+          .toList(growable: false);
+
+      if (loanIds.isEmpty) {
+        _currentInstallments = [];
+        return;
+      }
+
+      final rows = await _client
+          .from('loan_installments')
+          .select(_installmentColumns)
+          .inFilter('loan_id', loanIds)
+          .order('due_date', ascending: true);
+      _currentInstallments = rows
+          .map((row) => Installment.fromJson(Map<String, dynamic>.from(row)))
+          .toList(growable: false);
+    } on PostgrestException catch (error) {
+      _installmentsError = error.message;
+      _currentInstallments = [];
+    } on StateError catch (error) {
+      _installmentsError = error.message;
+      _currentInstallments = [];
+    } finally {
+      _isLoadingInstallments = false;
+      notifyListeners();
+    }
+  }
+
+  Installment? getNextUnpaidInstallment() {
+    final unpaid = _currentInstallments.where((item) => !item.isPaid).toList()
+      ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    return unpaid.isEmpty ? null : unpaid.first;
+  }
+
   Future<Map<String, dynamic>> _borrowerProfile() async {
     final user = _client.auth.currentUser;
     if (user == null) {
@@ -122,6 +203,30 @@ class BorrowerService {
         .maybeSingle();
     if (profile == null) {
       throw StateError('No borrower profile is linked to this account.');
+    }
+    final borrowerProfile = BorrowerProfile(
+      id: profile['id'] as String,
+      userId: user.id,
+      fullName: profile['full_name'] as String? ?? '',
+      email: '',
+      phone: '',
+      university: '',
+      major: '',
+      nim: '',
+      semester: 0,
+      gpa: 0,
+      sks: 0,
+      attendanceRate: 0,
+      aiTrustScore: 0,
+      scoreTier: '',
+      creditLimit: 0,
+      usedLimit: 0,
+      isVerified: false,
+    );
+    if (_currentProfile.id != borrowerProfile.id ||
+        _currentProfile.fullName != borrowerProfile.fullName) {
+      _currentProfile = borrowerProfile;
+      notifyListeners();
     }
     return profile;
   }

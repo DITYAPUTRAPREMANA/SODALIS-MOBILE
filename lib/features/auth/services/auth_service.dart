@@ -22,6 +22,7 @@ class RegistrationDraft {
     this.nim,
     this.phone,
     this.bankAccount,
+    this.bankName,
     this.gpa,
   });
 
@@ -32,6 +33,7 @@ class RegistrationDraft {
   final String? nim;
   final String? phone;
   final String? bankAccount;
+  final String? bankName;
   final String? gpa;
 }
 
@@ -79,6 +81,9 @@ class AuthService {
 
   static final instance = AuthService._();
 
+  static const _userSelect =
+      'id,email,role,full_name,is_verified,phone,kyc_document_path';
+
   SupabaseClient get _client {
     if (!SupabaseConfig.isConfigured) {
       throw StateError(
@@ -107,6 +112,8 @@ class AuthService {
               if (registration.phone != null) 'phone': registration.phone,
               if (registration.bankAccount != null)
                 'bank_account': registration.bankAccount,
+              if (registration.bankName != null)
+                'bank_name': registration.bankName,
               if (registration.gpa != null) 'gpa': registration.gpa,
             },
     );
@@ -166,7 +173,7 @@ class AuthService {
 
     final account = await _client
         .from('users')
-        .select('id,email,role,full_name,is_verified,phone,kyc_document_path')
+        .select(_userSelect)
         .eq('id', user.id)
         .maybeSingle();
     if (account == null) return null;

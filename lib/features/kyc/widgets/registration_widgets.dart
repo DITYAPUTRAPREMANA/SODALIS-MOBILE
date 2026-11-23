@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
 
-/// "✓ Step 1 Role ———— (2) Step 2 of 2 Personal Data"
 class RegistrationStepper extends StatelessWidget {
   const RegistrationStepper({super.key, required this.stepTwoLabel});
 
@@ -65,7 +64,6 @@ class RegistrationStepper extends StatelessWidget {
   }
 }
 
-/// Judul kartu registrasi: ikon + judul + deskripsi.
 class RegistrationTitle extends StatelessWidget {
   const RegistrationTitle({
     super.key,
@@ -100,7 +98,6 @@ class RegistrationTitle extends StatelessWidget {
   }
 }
 
-/// Label kecil di kanan field ("Verified ID", "Max 5MB").
 class FieldHint extends StatelessWidget {
   const FieldHint(this.text, {super.key});
 

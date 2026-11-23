@@ -65,7 +65,11 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                                   SizedBox(height: 2),
                                   Text(
                                     '#TRX-20241120-8194',
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.text),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.text,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -82,12 +86,20 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                             children: [
                               Text(
                                 'Installment 4 of 6 • UKT Semester 5',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                               SizedBox(height: 4),
                               Text(
                                 'Rp 933.333',
-                                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.text),
+                                style: TextStyle(
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.text,
+                                ),
                               ),
                             ],
                           ),
@@ -97,12 +109,20 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                           color: AppColors.errorBg,
                           child: Row(
                             children: [
-                              const Icon(Icons.timer_outlined, size: 18, color: AppColors.error),
+                              const Icon(
+                                Icons.timer_outlined,
+                                size: 18,
+                                color: AppColors.error,
+                              ),
                               const SizedBox(width: 6),
                               const Expanded(
                                 child: Text(
                                   'Pay within',
-                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.error),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.error,
+                                  ),
                                 ),
                               ),
                               Text(
@@ -123,7 +143,9 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                   const SizedBox(height: 20),
                   const Row(
                     children: [
-                      Expanded(child: Text('Payment Method', style: AppText.h2)),
+                      Expanded(
+                        child: Text('Payment Method', style: AppText.h2),
+                      ),
                       StatusChip(
                         'Instant Check',
                         background: Color(0xFFECFDF5),
@@ -149,7 +171,11 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                               ),
                               child: const Text(
                                 'BNI',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.navy),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.navy,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -157,12 +183,21 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('BNI Virtual Account', style: AppText.h3),
-                                  Text('Automated verification (24/7)', style: AppText.bodySm),
+                                  Text(
+                                    'BNI Virtual Account',
+                                    style: AppText.h3,
+                                  ),
+                                  Text(
+                                    'Automated verification (24/7)',
+                                    style: AppText.bodySm,
+                                  ),
                                 ],
                               ),
                             ),
-                            const Icon(Icons.check_circle, color: AppColors.primary),
+                            const Icon(
+                              Icons.check_circle,
+                              color: AppColors.primary,
+                            ),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -172,7 +207,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Virtual Account Number', style: AppText.bodySm),
+                              const Text(
+                                'Virtual Account Number',
+                                style: AppText.bodySm,
+                              ),
                               const SizedBox(height: 4),
                               Row(
                                 children: [
@@ -205,11 +243,21 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                               const Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  SizedBox(width: 110, child: Text('Beneficiary Name', style: AppText.bodySm)),
+                                  SizedBox(
+                                    width: 110,
+                                    child: Text(
+                                      'Beneficiary Name',
+                                      style: AppText.bodySm,
+                                    ),
+                                  ),
                                   Expanded(
                                     child: Text(
                                       'Sodalis Escrow • Aditya Pratama Putra',
-                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.text),
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.text,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -219,19 +267,37 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                         ),
                         const SizedBox(height: 4),
                         Theme(
-                          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                          data: Theme.of(
+                            context,
+                          ).copyWith(dividerColor: Colors.transparent),
                           child: const ExpansionTile(
                             tilePadding: EdgeInsets.zero,
                             childrenPadding: EdgeInsets.only(bottom: 8),
-                            leading: Icon(Icons.help_outline, color: AppColors.navy),
+                            leading: Icon(
+                              Icons.help_outline,
+                              color: AppColors.navy,
+                            ),
                             title: Text(
                               'Payment Instructions (BNI Mobile Banking, Internet Banking, ATM)',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.navy),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navy,
+                              ),
                             ),
                             children: [
-                              _InstructionStep(1, 'Open BNI Mobile Banking, choose Transfer → Virtual Account Billing.'),
-                              _InstructionStep(2, 'Enter the Virtual Account number above.'),
-                              _InstructionStep(3, 'Check the amount (Rp 933.333), then confirm with your PIN.'),
+                              _InstructionStep(
+                                1,
+                                'Open BNI Mobile Banking, choose Transfer → Virtual Account Billing.',
+                              ),
+                              _InstructionStep(
+                                2,
+                                'Enter the Virtual Account number above.',
+                              ),
+                              _InstructionStep(
+                                3,
+                                'Check the amount (Rp 933.333), then confirm with your PIN.',
+                              ),
                             ],
                           ),
                         ),
@@ -243,12 +309,20 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                     child: Column(
                       children: [
                         InkWell(
-                          onTap: () => setState(() => _showBreakdown = !_showBreakdown),
+                          onTap: () =>
+                              setState(() => _showBreakdown = !_showBreakdown),
                           child: Row(
                             children: [
-                              const Expanded(child: Text('Payment Breakdown', style: AppText.h3)),
+                              const Expanded(
+                                child: Text(
+                                  'Payment Breakdown',
+                                  style: AppText.h3,
+                                ),
+                              ),
                               Icon(
-                                _showBreakdown ? Icons.expand_less : Icons.expand_more,
+                                _showBreakdown
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
                                 color: AppColors.navy,
                               ),
                             ],
@@ -256,16 +330,28 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                         ),
                         if (_showBreakdown) ...[
                           const SizedBox(height: 12),
-                          const _BreakdownRow('Principal Installment (4/6)', 'Rp 833.333'),
+                          const _BreakdownRow(
+                            'Principal Installment (4/6)',
+                            'Rp 833.333',
+                          ),
                           const SizedBox(height: 6),
-                          const _BreakdownRow('Platform Service Fee', 'Rp 100.000'),
+                          const _BreakdownRow(
+                            'Platform Service Fee',
+                            'Rp 100.000',
+                          ),
                           const Divider(height: 22, color: AppColors.divider),
                           const Row(
                             children: [
-                              Expanded(child: Text('Total Payable', style: AppText.h3)),
+                              Expanded(
+                                child: Text('Total Payable', style: AppText.h3),
+                              ),
                               Text(
                                 'Rp 933.333',
-                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.text),
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.text,
+                                ),
                               ),
                             ],
                           ),
@@ -283,7 +369,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                 icon: Icons.check_circle_outline,
                 onPressed: () {
                   // TODO(tim borrower): cek status pembayaran ke payment gateway.
-                  showInfo(context, 'Pembayaran sedang diverifikasi (simulasi).');
+                  showInfo(
+                    context,
+                    'Pembayaran sedang diverifikasi (simulasi).',
+                  );
                   safeBack(context);
                 },
               ),
@@ -325,7 +414,12 @@ class _InstructionStep extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InitialsAvatar('$number', size: 22, background: AppColors.surfaceHigh, foreground: AppColors.navy),
+          InitialsAvatar(
+            '$number',
+            size: 22,
+            background: AppColors.surfaceHigh,
+            foreground: AppColors.navy,
+          ),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: AppText.bodySm)),
         ],

@@ -20,7 +20,6 @@ class _Milestone {
   final String status;
 }
 
-/// "Menunggu Verifikasi Admin", dipakai borrower dan investor.
 class WaitingVerificationScreen extends StatelessWidget {
   const WaitingVerificationScreen({super.key, required this.isInvestor});
 

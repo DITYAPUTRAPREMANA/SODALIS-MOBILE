@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
 
-/// Placeholder: di Figma halaman ini baru berisi judul "Midtrans Payment Gateway UI".
 class PaymentGatewayScreen extends StatelessWidget {
   const PaymentGatewayScreen({super.key});
 

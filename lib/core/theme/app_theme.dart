@@ -9,8 +9,7 @@ class AppTheme {
   static ThemeData get light {
     return ThemeData(
       useMaterial3: true,
-      // Ambil nama font saja (bukan TextTheme) agar tidak bentrok tipe
-      // antara google_fonts dan flutter/material.
+
       fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
