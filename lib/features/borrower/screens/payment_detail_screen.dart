@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:myapp/core/widgets/widgets.dart';
-import 'package:myapp/features/borrower/models/installment.dart';
-import 'package:myapp/features/borrower/services/borrower_service.dart';
 import 'package:myapp/routes/app_router.dart';
 
 class PaymentDetailScreen extends StatefulWidget {
@@ -16,21 +14,17 @@ class PaymentDetailScreen extends StatefulWidget {
 }
 
 class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
-  final _service = BorrowerService.instance;
+  static const _vaNumber = '8808 0812 9942 819';
   Duration _remaining = const Duration(hours: 23, minutes: 56, seconds: 59);
   Timer? _timer;
   bool _showBreakdown = true;
-  bool _isProcessing = false;
 
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_remaining.inSeconds <= 1) {
-        t.cancel();
-      } else {
-        setState(() => _remaining -= const Duration(seconds: 1));
-      }
+      if (_remaining.inSeconds <= 1) t.cancel();
+      setState(() => _remaining -= const Duration(seconds: 1));
     });
   }
 
@@ -40,95 +34,13 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     super.dispose();
   }
 
-  void _copyVa(String vaNumber) {
-    Clipboard.setData(ClipboardData(text: vaNumber.replaceAll(' ', '')));
+  void _copyVa() {
+    Clipboard.setData(ClipboardData(text: _vaNumber.replaceAll(' ', '')));
     showInfo(context, 'Nomor Virtual Account disalin.');
-  }
-
-  Future<void> _completePayment(Installment inst) async {
-    setState(() => _isProcessing = true);
-    try {
-      await _service.payInstallment(
-        installmentId: inst.id,
-        paymentMethod: 'BCA Virtual Account',
-      );
-
-      if (!mounted) return;
-      showInfo(
-        context,
-        'Pembayaran angsuran #${inst.installmentNumber} (${formatRupiah(inst.amount)}) berhasil diverifikasi & tercatat di Supabase!',
-      );
-      safeBack(context);
-    } catch (e) {
-      if (!mounted) return;
-      showInfo(context, 'Gagal memproses pembayaran: $e');
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final unpaid = _service.getNextUnpaidInstallment();
-    final Installment? inst =
-        unpaid ??
-        (_service.currentInstallments.isNotEmpty
-            ? _service.currentInstallments.first
-            : null);
-
-    if (inst == null) {
-      return Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              const TitleTopBar('Payment Details'),
-              Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.receipt_long_outlined,
-                          size: 56,
-                          color: AppColors.textMuted,
-                        ),
-                        const SizedBox(height: 16),
-                        Text('Tidak Ada Tagihan Aktif', style: AppText.h2),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tagihan cicilan hanya muncul setelah pengajuan pinjaman disetujui dan berstatus aktif.',
-                          textAlign: TextAlign.center,
-                          style: AppText.body.copyWith(
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        AppButton(
-                          label: 'Kembali',
-                          onPressed: () => safeBack(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final trxId =
-        inst.transactionId ?? 'TRX-${inst.id.substring(0, 8).toUpperCase()}';
-    final vaNumber = inst.vaNumber;
-    final profile = _service.currentProfile;
-
-    final hours = _remaining.inHours.toString().padLeft(2, '0');
-    final minutes = (_remaining.inMinutes % 60).toString().padLeft(2, '0');
-    final seconds = (_remaining.inSeconds % 60).toString().padLeft(2, '0');
-
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -142,21 +54,18 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        const Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'TRANSACTION ID',
-                                    style: AppText.label,
-                                  ),
-                                  const SizedBox(height: 2),
+                                  Text('TRANSACTION ID', style: AppText.label),
+                                  SizedBox(height: 2),
                                   Text(
-                                    '#$trxId',
-                                    style: const TextStyle(
+                                    '#TRX-20241120-8194',
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800,
                                       color: AppColors.text,
@@ -165,37 +74,28 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                                 ],
                               ),
                             ),
-                            StatusChip(
-                              inst.isPaid ? 'Paid' : 'Awaiting Payment',
-                              background: inst.isPaid
-                                  ? AppColors.successBg
-                                  : AppColors.surfaceHigh,
-                              foreground: inst.isPaid
-                                  ? AppColors.success
-                                  : AppColors.primary,
-                              dot: true,
-                            ),
+                            StatusChip.info('Awaiting Payment', dot: true),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        AppTile(
+                        const AppTile(
                           color: AppColors.surfaceMid,
-                          padding: const EdgeInsets.all(14),
+                          padding: EdgeInsets.all(14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Installment ${inst.installmentNumber} of ${inst.totalInstallments} • Student Financing',
-                                style: const TextStyle(
+                                'Installment 4 of 6 • UKT Semester 5',
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.textMuted,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              SizedBox(height: 4),
                               Text(
-                                formatRupiah(inst.amount),
-                                style: const TextStyle(
+                                'Rp 933.333',
+                                style: TextStyle(
                                   fontSize: 30,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.text,
@@ -205,106 +105,145 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        if (!inst.isPaid)
-                          AppTile(
-                            color: AppColors.errorBg,
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.timer_outlined,
-                                  size: 18,
-                                  color: AppColors.error,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text(
-                                  'Payment Window',
+                        AppTile(
+                          color: AppColors.errorBg,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.timer_outlined,
+                                size: 18,
+                                color: AppColors.error,
+                              ),
+                              const SizedBox(width: 6),
+                              const Expanded(
+                                child: Text(
+                                  'Pay within',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.error,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '$hours : $minutes : $seconds',
-                                  style: const TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w600,
                                     color: AppColors.error,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                              Text(
+                                formatDuration(_remaining),
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.error,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
                           ),
-                        const Divider(height: 26, color: AppColors.divider),
-                        const Text(
-                          'TRANSFER DESTINATION',
-                          style: AppText.label,
                         ),
-                        const SizedBox(height: 10),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: Text('Payment Method', style: AppText.h2),
+                      ),
+                      StatusChip(
+                        'Instant Check',
+                        background: Color(0xFFECFDF5),
+                        foreground: AppColors.successText,
+                        icon: Icons.verified_outlined,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceHigh,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'BNI',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'BNI Virtual Account',
+                                    style: AppText.h3,
+                                  ),
+                                  Text(
+                                    'Automated verification (24/7)',
+                                    style: AppText.bodySm,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.check_circle,
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
                         AppTile(
                           color: AppColors.surfaceMid,
                           padding: const EdgeInsets.all(14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Row(
-                                children: [
-                                  IconBadge(
-                                    Icons.account_balance,
-                                    size: 26,
-                                    background: AppColors.navy,
-                                    foreground: Colors.white,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Bank Central Asia (BCA)',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.text,
-                                      ),
-                                    ),
-                                  ),
-                                  StatusChip.neutral(
-                                    'Virtual Account',
-                                    fontSize: 10,
-                                  ),
-                                ],
+                              const Text(
+                                'Virtual Account Number',
+                                style: AppText.bodySm,
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      vaNumber,
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primary,
-                                        letterSpacing: 1.2,
+                                  const Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        _vaNumber,
+                                        style: TextStyle(
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.text,
+                                        ),
                                       ),
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
                                   AppButton(
                                     label: 'Copy',
-                                    variant: AppButtonVariant.soft,
                                     icon: Icons.copy,
                                     expand: false,
-                                    height: 32,
-                                    fontSize: 12,
-                                    onPressed: () => _copyVa(vaNumber),
+                                    height: 36,
+                                    fontSize: 13,
+                                    onPressed: _copyVa,
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              Row(
+                              const Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const SizedBox(
+                                  SizedBox(
                                     width: 110,
                                     child: Text(
                                       'Beneficiary Name',
@@ -313,8 +252,8 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                                   ),
                                   Expanded(
                                     child: Text(
-                                      'Sodalis Escrow • ${profile.fullName}',
-                                      style: const TextStyle(
+                                      'Sodalis Escrow • Aditya Pratama Putra',
+                                      style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.text,
@@ -339,7 +278,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                               color: AppColors.navy,
                             ),
                             title: Text(
-                              'Payment Instructions (BCA Mobile, myBCA, ATM)',
+                              'Payment Instructions (BNI Mobile Banking, Internet Banking, ATM)',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -349,15 +288,15 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                             children: [
                               _InstructionStep(
                                 1,
-                                'Buka BCA Mobile, pilih m-Transfer → BCA Virtual Account.',
+                                'Open BNI Mobile Banking, choose Transfer → Virtual Account Billing.',
                               ),
                               _InstructionStep(
                                 2,
-                                'Masukkan nomor Virtual Account yang tertera di atas.',
+                                'Enter the Virtual Account number above.',
                               ),
                               _InstructionStep(
                                 3,
-                                'Periksa nominal tagihan, lalu konfirmasi dengan PIN Anda.',
+                                'Check the amount (Rp 933.333), then confirm with your PIN.',
                               ),
                             ],
                           ),
@@ -391,24 +330,24 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                         ),
                         if (_showBreakdown) ...[
                           const SizedBox(height: 12),
-                          _BreakdownRow(
-                            'Principal Installment (${inst.installmentNumber}/${inst.totalInstallments})',
-                            formatRupiah(inst.principalAmount),
+                          const _BreakdownRow(
+                            'Principal Installment (4/6)',
+                            'Rp 833.333',
                           ),
                           const SizedBox(height: 6),
-                          _BreakdownRow(
+                          const _BreakdownRow(
                             'Platform Service Fee',
-                            formatRupiah(inst.serviceFee),
+                            'Rp 100.000',
                           ),
                           const Divider(height: 22, color: AppColors.divider),
-                          Row(
+                          const Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text('Total Payable', style: AppText.h3),
                               ),
                               Text(
-                                formatRupiah(inst.amount),
-                                style: const TextStyle(
+                                'Rp 933.333',
+                                style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.text,
@@ -425,18 +364,17 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
             ),
             BottomActionBar(
               child: AppButton(
-                label: _isProcessing
-                    ? 'Memverifikasi di Supabase...'
-                    : (inst.isPaid
-                          ? 'Sudah Dibayar (Lunas)'
-                          : 'I Have Completed Payment'),
+                label: 'I Have Completed Payment',
                 variant: AppButtonVariant.dark,
-                icon: inst.isPaid
-                    ? Icons.check_circle
-                    : Icons.check_circle_outline,
-                onPressed: (inst.isPaid || _isProcessing)
-                    ? null
-                    : () => _completePayment(inst),
+                icon: Icons.check_circle_outline,
+                onPressed: () {
+                  // TODO(tim borrower): cek status pembayaran ke payment gateway.
+                  showInfo(
+                    context,
+                    'Pembayaran sedang diverifikasi (simulasi).',
+                  );
+                  safeBack(context);
+                },
               ),
             ),
           ],

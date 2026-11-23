@@ -189,13 +189,15 @@ class AppDropdown extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.required = false,
+    this.hint,
   });
 
   final String label;
-  final String value;
+  final String? value;
   final List<String> items;
   final ValueChanged<String> onChanged;
   final bool required;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -209,6 +211,7 @@ class AppDropdown extends StatelessWidget {
           icon: const Icon(Icons.expand_more, color: AppColors.textMuted),
           borderRadius: BorderRadius.circular(12),
           dropdownColor: Colors.white,
+          hint: hint == null ? null : Text(hint!),
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,

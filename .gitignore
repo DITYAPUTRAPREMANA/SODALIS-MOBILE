@@ -51,6 +51,9 @@ app.*.map.json
 _backup_sebelum_refactor/
 android_lama/
 
+# Local database notes and exports; do not publish.
+/database/
+
 # Ignore all README.md files in the features folder, but not the ones in the root of the features folder
 lib/features/**/README.md
 !lib/features/auth/README.MD
