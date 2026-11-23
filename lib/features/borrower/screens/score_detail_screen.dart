@@ -16,7 +16,10 @@ class ScoreDetailScreen extends StatefulWidget {
 class _ScoreDetailScreenState extends State<ScoreDetailScreen> {
   bool _isLoading = false;
 
-  Future<void> _submitApplication(AiScoringInput input, AiScoringResult result) async {
+  Future<void> _submitApplication(
+    AiScoringInput input,
+    AiScoringResult result,
+  ) async {
     setState(() => _isLoading = true);
     try {
       final loan = await BorrowerService.instance.applyLoan(
@@ -40,8 +43,8 @@ class _ScoreDetailScreenState extends State<ScoreDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-
-    final input = BorrowerService.instance.draftInput ??
+    final input =
+        BorrowerService.instance.draftInput ??
         const AiScoringInput(
           amount: 5000000,
           tenor: 6,
@@ -60,7 +63,8 @@ class _ScoreDetailScreenState extends State<ScoreDetailScreen> {
           dependents: 2,
         );
 
-    final result = BorrowerService.instance.draftScoreResult ??
+    final result =
+        BorrowerService.instance.draftScoreResult ??
         BorrowerService.instance.calculateScore(input);
 
     return Scaffold(
@@ -81,10 +85,14 @@ class _ScoreDetailScreenState extends State<ScoreDetailScreen> {
                   const _OnboardingStepsCard(),
                   const SizedBox(height: 20),
                   AppButton(
-                    label: _isLoading ? 'Submitting to Supabase...' : 'Accept & Submit Loan Application',
+                    label: _isLoading
+                        ? 'Submitting to Supabase...'
+                        : 'Accept & Submit Loan Application',
                     trailingIcon: _isLoading ? null : Icons.arrow_forward,
                     height: 54,
-                    onPressed: _isLoading ? null : () => _submitApplication(input, result),
+                    onPressed: _isLoading
+                        ? null
+                        : () => _submitApplication(input, result),
                   ),
                 ],
               ),
@@ -125,12 +133,21 @@ class _ScoreCard extends StatelessWidget {
               children: [
                 Text(
                   '${result.score}',
-                  style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: Colors.white, height: 1),
+                  style: const TextStyle(
+                    fontSize: 44,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   result.tier,
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.mint),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.mint,
+                  ),
                 ),
               ],
             ),
@@ -141,11 +158,16 @@ class _ScoreCard extends StatelessWidget {
               text: 'Based on verified academic standing ',
               children: [
                 TextSpan(
-                  text: '(IPK ${input.gpa.toStringAsFixed(2)}, ${input.sks} SKS)',
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+                  text:
+                      '(IPK ${input.gpa.toStringAsFixed(2)}, ${input.sks} SKS)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
                 const TextSpan(
-                  text: ' and automated household underwriting, your loan application has officially qualified.',
+                  text:
+                      ' and automated household underwriting, your loan application has officially qualified.',
                 ),
               ],
             ),
@@ -157,16 +179,30 @@ class _ScoreCard extends StatelessWidget {
             color: const Color(0x14FFFFFF),
             child: Row(
               children: [
-                const Icon(Icons.workspace_premium_outlined, color: Colors.white, size: 22),
+                const Icon(
+                  Icons.workspace_premium_outlined,
+                  color: Colors.white,
+                  size: 22,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Max Pre-Approved Limit', style: TextStyle(fontSize: 11.5, color: AppColors.textOnDark)),
+                      const Text(
+                        'Max Pre-Approved Limit',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textOnDark,
+                        ),
+                      ),
                       Text(
                         formatRupiah(result.recommendedMaxAmount),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
                     ],
                   ),
@@ -204,7 +240,11 @@ class _LoanTermsCard extends StatelessWidget {
         children: [
           const Row(
             children: [
-              IconBadge(Icons.account_balance_wallet_outlined, size: 36, radius: 10),
+              IconBadge(
+                Icons.account_balance_wallet_outlined,
+                size: 36,
+                radius: 10,
+              ),
               SizedBox(width: 10),
               Expanded(child: Text('Approved Loan Terms', style: AppText.h3)),
               StatusChip.info('Standard Tier'),
@@ -214,9 +254,21 @@ class _LoanTermsCard extends StatelessWidget {
           InfoGrid(
             separate: true,
             items: [
-              InfoItem('Approved Principal', formatRupiah(input.amount), valueSize: 19),
-              InfoItem('Financing Tenor', '${input.tenor} Months', valueSize: 19),
-              const InfoItem('Interest Rate', '2.0% / month (flat)', valueSize: 14),
+              InfoItem(
+                'Approved Principal',
+                formatRupiah(input.amount),
+                valueSize: 19,
+              ),
+              InfoItem(
+                'Financing Tenor',
+                '${input.tenor} Months',
+                valueSize: 19,
+              ),
+              const InfoItem(
+                'Interest Rate',
+                '2.0% / month (flat)',
+                valueSize: 14,
+              ),
               InfoItem('Total Repayment', formatRupiah(total), valueSize: 14),
             ],
           ),
@@ -238,7 +290,11 @@ class _LoanTermsCard extends StatelessWidget {
                           children: const [
                             TextSpan(
                               text: ' /mo',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textMuted,
+                              ),
                             ),
                           ],
                         ),
@@ -268,8 +324,14 @@ class _LoanTermsCard extends StatelessWidget {
                     const TextSpan(
                       text: 'Instant disbursement to your verified ',
                       children: [
-                        TextSpan(text: 'BNI Account (•••• 8291)', style: TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(text: ' within 15 minutes of electronic document signoff.'),
+                        TextSpan(
+                          text: 'BNI Account (•••• 8291)',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        TextSpan(
+                          text:
+                              ' within 15 minutes of electronic document signoff.',
+                        ),
                       ],
                     ),
                     style: AppText.bodySm.copyWith(color: AppColors.navy),
@@ -285,7 +347,14 @@ class _LoanTermsCard extends StatelessWidget {
 }
 
 class _Factor {
-  const _Factor(this.title, this.weight, this.points, this.value, this.detail, this.chip);
+  const _Factor(
+    this.title,
+    this.weight,
+    this.points,
+    this.value,
+    this.detail,
+    this.chip,
+  );
 
   final String title;
   final String weight;
@@ -338,7 +407,9 @@ class _CreditFactorsCard extends StatelessWidget {
             children: [
               const IconBadge(Icons.analytics_outlined, size: 36, radius: 10),
               const SizedBox(width: 10),
-              const Expanded(child: Text('AI Credit Factor Weights', style: AppText.h3)),
+              const Expanded(
+                child: Text('AI Credit Factor Weights', style: AppText.h3),
+              ),
               StatusChip.navy('FICO 745+ Compatible', fontSize: 10),
             ],
           ),
@@ -368,13 +439,22 @@ class _FactorRow extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  Text(factor.title, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    factor.title,
+                    style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(width: 6),
                   Text(factor.weight, style: AppText.caption),
                 ],
               ),
             ),
-            Text(factor.points, style: AppText.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.successText)),
+            Text(
+              factor.points,
+              style: AppText.caption.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.successText,
+              ),
+            ),
             const SizedBox(width: 6),
             StatusChip.success(factor.chip, fontSize: 10),
           ],
@@ -406,9 +486,15 @@ class _OnboardingStepsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              IconBadge(Icons.assignment_turned_in_outlined, size: 36, radius: 10),
+              IconBadge(
+                Icons.assignment_turned_in_outlined,
+                size: 36,
+                radius: 10,
+              ),
               SizedBox(width: 10),
-              Expanded(child: Text('Remaining Verification Steps', style: AppText.h3)),
+              Expanded(
+                child: Text('Remaining Verification Steps', style: AppText.h3),
+              ),
             ],
           ),
           SizedBox(height: 14),
@@ -449,13 +535,21 @@ class _StepTile extends StatelessWidget {
     return AppTile(
       child: Row(
         children: [
-          InitialsAvatar(number, size: 28, background: AppColors.surfaceHigh, foreground: AppColors.navy),
+          InitialsAvatar(
+            number,
+            size: 28,
+            background: AppColors.surfaceHigh,
+            foreground: AppColors.navy,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  title,
+                  style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+                ),
                 Text(subtitle, style: AppText.caption),
               ],
             ),

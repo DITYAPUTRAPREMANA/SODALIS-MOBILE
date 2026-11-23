@@ -142,8 +142,7 @@ class Investment {
   int get expectedMonthlyReturn {
     final l = loan?.loan;
     if (l == null || l.tenorMonths <= 0) return 0;
-    final investorTotal =
-        l.amount + (l.interestAmount * investorShare).round();
+    final investorTotal = l.amount + (l.interestAmount * investorShare).round();
     return (investorTotal / l.tenorMonths * fraction).round();
   }
 
@@ -161,7 +160,8 @@ class Investment {
       loanId: json['loan_id']?.toString() ?? '',
       code: json['investment_code'] as String? ?? '',
       amount: (json['amount'] as num?)?.toInt() ?? 0,
-      investorShare: (json['investor_share'] as num?)?.toDouble() ??
+      investorShare:
+          (json['investor_share'] as num?)?.toDouble() ??
           kInvestorInterestShare,
       annualYieldRate: (json['annual_yield_rate'] as num?)?.toDouble() ?? 0,
       status: json['status'] as String? ?? 'active',
