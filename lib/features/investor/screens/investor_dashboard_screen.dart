@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:myapp/core/services/xendit_gateway_service.dart';
 import 'package:myapp/core/supabase_config.dart';
 import 'package:myapp/core/widgets/widgets.dart';
 import 'package:myapp/features/investor/models/investor_models.dart';
@@ -24,6 +25,7 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
   List<MarketplaceLoan> _openLoans = [];
   List<Investment> _investments = [];
   List<InvestorReturn> _returns = [];
+  int _availableBalance = 0;
   bool _isLoading = false;
   bool _hasLoaded = false;
   String? _error;
@@ -77,8 +79,7 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
             'residence_type,previous_loan,working_student,'
             'payment_history_months,parental_income,sks,attendance,gpa,'
             'dependents,ai_score,risk_tier,status,funded_amount,repaid_amount,'
-            'repaid_installments,created_at,updated_at,'
-            'borrower_profiles(university,semester)',
+            'repaid_installments,created_at,updated_at',
           )
           .eq('status', 'pending')
           .not('ai_score', 'is', null)
@@ -91,8 +92,7 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
             'loans(id,borrower_id,loan_code,borrower_name,major,amount,'
             'tenor_months,monthly_interest_rate,interest_amount,total_amount,'
             'monthly_installment,purpose,status,funded_amount,repaid_amount,'
-            'repaid_installments,created_at,updated_at,'
-            'borrower_profiles(university,semester))',
+            'repaid_installments,created_at,updated_at)',
           )
           .eq('investor_id', profileRow['id'])
           .order('created_at', ascending: false);
@@ -106,8 +106,12 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
           .eq('status', 'settled')
           .order('received_at', ascending: false);
 
+      final availableBalance = await XenditGatewayService.instance
+          .getInvestorAvailableBalance();
+
       if (!mounted) return;
       setState(() {
+        _availableBalance = availableBalance;
         _profile = InvestorProfile.fromJson(
           Map<String, dynamic>.from(profileRow),
         );
@@ -245,6 +249,7 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
                     const SizedBox(height: 16),
                     _CapitalCard(
                       capital: _totalActiveCapital,
+                      availableBalance: _availableBalance,
                       apr: apr,
                       onManage: () => _openLedger(context),
                     ),
@@ -389,11 +394,13 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
 class _CapitalCard extends StatelessWidget {
   const _CapitalCard({
     required this.capital,
+    required this.availableBalance,
     required this.apr,
     required this.onManage,
   });
 
   final int capital;
+  final int availableBalance;
   final double? apr;
   final VoidCallback onManage;
 
@@ -467,10 +474,10 @@ class _CapitalCard extends StatelessWidget {
                   color: Colors.white,
                 ),
                 const SizedBox(width: 6),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Protected',
-                    style: TextStyle(
+                    'Saldo Tersedia: ${formatRupiah(availableBalance)}',
+                    style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
@@ -478,7 +485,7 @@ class _CapitalCard extends StatelessWidget {
                   ),
                 ),
                 AppLink(
-                  'Manage',
+                  'Tarik / Ledger',
                   trailingIcon: Icons.arrow_forward,
                   style: AppText.link.copyWith(
                     color: Colors.white,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:myapp/core/services/xendit_gateway_service.dart';
 import 'package:myapp/core/supabase_config.dart';
 import 'package:myapp/core/widgets/widgets.dart';
 import 'package:myapp/features/investor/models/investor_models.dart';
@@ -92,7 +93,22 @@ class _FundLoanSheetState extends State<_FundLoanSheet> {
         'fund_loan',
         params: {'p_loan_id': item.loan.id, 'p_amount': amount},
       );
-      if (mounted) Navigator.of(context).pop(true);
+
+      String? disbursementNote;
+      if (amount >= item.remaining) {
+        try {
+          await XenditGatewayService.instance.triggerDisbursement(item.loan.id);
+        } catch (e) {
+          disbursementNote = 'Pendanaan terpenuhi 100%, namun pencairan tertunda: $e';
+        }
+      }
+
+      if (mounted) {
+        if (disbursementNote != null) {
+          showInfo(context, disbursementNote);
+        }
+        Navigator.of(context).pop(true);
+      }
     } on PostgrestException catch (error) {
       if (mounted) {
         setState(() {

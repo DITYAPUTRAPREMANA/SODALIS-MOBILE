@@ -7,13 +7,14 @@ class Installment {
     required this.amount,
     required this.principalAmount,
     required this.serviceFee,
+    this.lateFeeAmount = 0,
     required this.dueDate,
     this.paidDate,
     this.status = 'pending',
     this.note,
     this.tag = 'Scheduled',
     this.paymentMethod,
-    this.vaNumber = '8808 0812 9942 819',
+    this.vaNumber = '',
     this.transactionId,
     this.createdAt,
     this.updatedAt,
@@ -26,6 +27,7 @@ class Installment {
   final int amount;
   final int principalAmount;
   final int serviceFee;
+  final int lateFeeAmount;
   final DateTime dueDate;
   final DateTime? paidDate;
   final String status;
@@ -41,6 +43,8 @@ class Installment {
   bool get isDueSoon => status == 'due_soon';
   bool get isPending => status == 'pending';
   bool get isOverdue => status == 'overdue';
+  bool get hasLateFee => lateFeeAmount > 0;
+  int get baseAmount => (amount - lateFeeAmount).clamp(0, amount);
 
   factory Installment.fromJson(Map<String, dynamic> json) {
     return Installment(
@@ -51,6 +55,7 @@ class Installment {
       amount: (json['amount'] as num?)?.toInt() ?? 0,
       principalAmount: (json['principal_amount'] as num?)?.toInt() ?? 0,
       serviceFee: (json['service_fee'] as num?)?.toInt() ?? 0,
+      lateFeeAmount: (json['late_fee_amount'] as num?)?.toInt() ?? 0,
       dueDate: json['due_date'] != null
           ? DateTime.tryParse(json['due_date'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -59,7 +64,7 @@ class Installment {
       note: json['note'] as String?,
       tag: json['tag'] as String? ?? 'Scheduled',
       paymentMethod: json['payment_method'] as String?,
-      vaNumber: json['va_number'] as String? ?? '8808 0812 9942 819',
+      vaNumber: json['va_number'] as String? ?? '',
       transactionId: json['transaction_id'] as String?,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
       updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,

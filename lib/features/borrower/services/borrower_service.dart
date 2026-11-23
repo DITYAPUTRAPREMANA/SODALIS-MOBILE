@@ -17,8 +17,8 @@ class BorrowerService extends ChangeNotifier {
       'id,loan_code,amount,tenor_months,purpose,status,created_at';
   static const _installmentColumns =
       'id,loan_id,installment_number,total_installments,amount,'
-      'principal_amount,service_fee,due_date,paid_date,status,note,tag,'
-      'payment_method,va_number,transaction_id,created_at,updated_at';
+      'principal_amount,service_fee,late_fee_amount,due_date,paid_date,status,'
+      'note,tag,payment_method,va_number,transaction_id,created_at,updated_at';
 
   BorrowerProfile _currentProfile = const BorrowerProfile(
     id: '',
@@ -154,7 +154,8 @@ class BorrowerService extends ChangeNotifier {
       final loanRows = await _client
           .from('loans')
           .select('id')
-          .eq('borrower_id', profile['id']);
+          .eq('borrower_id', profile['id'])
+          .inFilter('status', ['active', 'paid']);
       final loanIds = loanRows
           .map((row) => row['id'] as String)
           .toList(growable: false);
@@ -188,6 +189,16 @@ class BorrowerService extends ChangeNotifier {
     final unpaid = _currentInstallments.where((item) => !item.isPaid).toList()
       ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
     return unpaid.isEmpty ? null : unpaid.first;
+  }
+
+  Installment? getInstallmentById(String? installmentId) {
+    if (installmentId == null || installmentId.isEmpty) {
+      return getNextUnpaidInstallment();
+    }
+    for (final item in _currentInstallments) {
+      if (item.id == installmentId) return item;
+    }
+    return getNextUnpaidInstallment();
   }
 
   Future<Map<String, dynamic>> _borrowerProfile() async {

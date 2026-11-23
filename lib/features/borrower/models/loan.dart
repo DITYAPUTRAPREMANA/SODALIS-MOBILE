@@ -66,6 +66,7 @@ class Loan {
   final DateTime? updatedAt;
 
   bool get isPending => status == 'pending' || status == 'under_review';
+  bool get isFunded => status == 'funded';
   bool get isActive => status == 'active';
   bool get isPaid => status == 'paid';
 

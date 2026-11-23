@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:myapp/core/theme/app_colors.dart';
 import 'package:myapp/core/theme/app_text_styles.dart';
@@ -29,37 +30,6 @@ class _PortalHeaderState extends State<PortalHeader> {
     if (parts.isEmpty) return '?';
     return (parts.first[0] + (parts.length > 1 ? parts[1][0] : ''))
         .toUpperCase();
-  }
-
-  void _showProfile(AuthProfile profile) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          widget.isInvestor ? 'Investor Profile' : 'Borrower Profile',
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(profile.fullName, style: AppText.h3),
-            const SizedBox(height: 4),
-            Text(profile.email, style: AppText.bodySm),
-            const SizedBox(height: 12),
-            Text(
-              profile.isVerified ? 'Verified' : 'Under Review',
-              style: AppText.bodySm,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -132,7 +102,11 @@ class _PortalHeaderState extends State<PortalHeader> {
                 message: 'My Profile',
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: profile == null ? null : () => _showProfile(profile),
+                  onTap: () => context.push(
+                    widget.isInvestor
+                        ? AppRoutes.investorProfile
+                        : AppRoutes.borrowerProfile,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
                     child: InitialsAvatar(_initials(name), size: 36),

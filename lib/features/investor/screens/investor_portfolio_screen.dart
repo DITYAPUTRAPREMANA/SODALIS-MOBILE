@@ -69,8 +69,7 @@ class _InvestorPortfolioScreenState extends State<InvestorPortfolioScreen> {
             'loans(id,borrower_id,loan_code,borrower_name,major,amount,'
             'tenor_months,monthly_interest_rate,interest_amount,total_amount,'
             'monthly_installment,purpose,status,funded_amount,repaid_amount,'
-            'repaid_installments,created_at,updated_at,'
-            'borrower_profiles(university,semester))',
+            'repaid_installments,created_at,updated_at)',
           )
           .eq('investor_id', profile['id'])
           .order('created_at', ascending: false);
@@ -144,6 +143,7 @@ class _InvestorPortfolioScreenState extends State<InvestorPortfolioScreen> {
 
     final isCompleted = inv.isCompleted || (loan?.isPaid ?? false);
     final isRepaying = !isCompleted && (loan?.isActive ?? false);
+    final isFunded = !isCompleted && !isRepaying && (loan?.isFunded ?? false);
 
     final statusChip = isCompleted
         ? const StatusChip.neutral(
@@ -152,6 +152,8 @@ class _InvestorPortfolioScreenState extends State<InvestorPortfolioScreen> {
           )
         : isRepaying
         ? const StatusChip.success('Active • Repaying', dot: true)
+        : isFunded
+        ? const StatusChip.info('Funded • Disbursing', dot: true)
         : const StatusChip.info('Funding', dot: true);
 
     final tenor = loan?.tenorMonths ?? 0;
@@ -246,6 +248,8 @@ class _InvestorPortfolioScreenState extends State<InvestorPortfolioScreen> {
                 child: Text(
                   isRepaying || isCompleted
                       ? 'Returned: ${formatRupiah(inv.returnedAmount)}'
+                      : (loan?.isFunded ?? false)
+                      ? '100% Funded • Menunggu pencairan Xendit'
                       : 'Waiting for 100% loan funding',
                   style: TextStyle(
                     fontSize: 12,

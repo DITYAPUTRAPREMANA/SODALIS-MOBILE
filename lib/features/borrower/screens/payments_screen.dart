@@ -166,7 +166,15 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                         else if (nextPayment != null)
                           _NextPaymentCard(
                             installment: nextPayment,
-                            onPay: () => context.push(AppRoutes.paymentDetail),
+                            onPay: () async {
+                              await context.push(
+                                AppRoutes.paymentDetail,
+                                extra: nextPayment.id,
+                              );
+                              if (mounted) {
+                                await _service.getInstallments();
+                              }
+                            },
                           )
                         else
                           const AppCard(
@@ -251,8 +259,15 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                                 item: item,
                                 urgent: _tab == 0 && item == items.first,
                                 onTap: _tab == 0
-                                    ? () =>
-                                          context.push(AppRoutes.paymentDetail)
+                                    ? () async {
+                                        await context.push(
+                                          AppRoutes.paymentDetail,
+                                          extra: item.id,
+                                        );
+                                        if (mounted) {
+                                          await _service.getInstallments();
+                                        }
+                                      }
                                     : null,
                               ),
                               const SizedBox(height: 10),
@@ -419,10 +434,9 @@ class _NextPaymentCard extends StatelessWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              LiveDot('BCA Virtual Account', textColor: AppColors.textOnDark),
+              LiveDot('Virtual Account', textColor: AppColors.textOnDark),
               Text('•  QRIS', style: white70),
-              Text('•  GoPay', style: white70),
-              Text('•  Bank Transfer', style: white70),
+              Text('•  OVO / DANA / ShopeePay', style: white70),
             ],
           ),
         ],
@@ -555,6 +569,8 @@ class _InstallmentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final statusText = item.isPaid
         ? 'Paid'
+        : item.isOverdue
+        ? 'Overdue'
         : (item.isDueSoon ? 'Due Soon' : 'Not Pay');
     final statusChip = switch (statusText) {
       'Not Pay' => StatusChip.danger(statusText),
