@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -41,14 +42,47 @@ class KycService {
     final objectPath =
         '$userId/${DateTime.now().toUtc().microsecondsSinceEpoch}_$fileName';
 
-    await Supabase.instance.client.storage
-        .from(SupabaseConfig.kycBucket)
-        .uploadBinary(
-          objectPath,
-          bytes,
-          fileOptions: FileOptions(contentType: contentType),
-        );
+    await _uploadWithRetry(objectPath, bytes, contentType);
     return objectPath;
+  }
+
+  static const _maxAttempts = 3;
+  static const _uploadTimeout = Duration(seconds: 60);
+
+  Future<void> _uploadWithRetry(
+    String objectPath,
+    Uint8List bytes,
+    String contentType,
+  ) async {
+    for (var attempt = 1; attempt <= _maxAttempts; attempt++) {
+      try {
+        await Supabase.instance.client.storage
+            .from(SupabaseConfig.kycBucket)
+            .uploadBinary(
+              objectPath,
+              bytes,
+              fileOptions: FileOptions(contentType: contentType),
+            )
+            .timeout(_uploadTimeout);
+        return;
+      } on StorageException catch (error) {
+        final alreadyStored =
+            attempt > 1 &&
+            (error.statusCode == '409' ||
+                error.message.toLowerCase().contains('duplicate') ||
+                error.message.toLowerCase().contains('already exists'));
+        if (alreadyStored) return;
+        rethrow;
+      } catch (_) {
+        if (attempt == _maxAttempts) {
+          throw StateError(
+            'Koneksi terputus saat mengunggah dokumen KYC. '
+            'Periksa koneksi internet Anda, lalu coba lagi.',
+          );
+        }
+        await Future<void>.delayed(Duration(seconds: attempt * 2));
+      }
+    }
   }
 
   (Uint8List, String, String) _compressImage(
