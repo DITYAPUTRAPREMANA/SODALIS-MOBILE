@@ -57,3 +57,7 @@ android_lama/
 # Ignore all README.md files in the features folder, but not the ones in the root of the features folder
 lib/features/**/README.md
 !lib/features/auth/README.MD
+# Security Audit Artifacts
+sodalis-security-audit/
+*.apk
+*.har

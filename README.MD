@@ -120,6 +120,48 @@ policies unchanged to a production project. Review the policies, restrict rows
 to the authenticated owner/authorized role, and remove demo data before
 production use.
 
+## Android release signing
+
+The Android app has a minimum SDK of API 28 (Android 9) and targets API 34.
+Android backups are disabled in the app manifest. Release builds use a release
+keystore; they no longer fall back to Flutter's debug signing key.
+
+Generate a release keystore locally. `keytool` will prompt for passwords and
+certificate details:
+
+```sh
+keytool -genkey -v \
+  -keystore android/app/sodalis-release.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 \
+  -alias sodalis
+```
+
+Create `android/key.properties` locally with the values for that keystore:
+
+```properties
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=sodalis
+storeFile=app/sodalis-release.jks
+```
+
+`android/key.properties` and keystore files are excluded by `.gitignore`.
+Keep secure backups of the keystore and passwords: losing the signing key can
+prevent publishing app updates under the same application identity. Do not
+commit or share these files.
+
+Once configured, build a release APK with:
+
+```sh
+flutter build apk --release
+```
+
+Or build and copy it to the ignored security-audit folder:
+
+```sh
+make build-apk-release-audit
+```
+
 ## Useful commands
 
 ```sh
@@ -128,6 +170,7 @@ make format                  # Format Dart files
 make format-check            # Check Dart formatting
 make test                    # Run Flutter tests
 make build-apk               # Build Android APK
+make build-apk-release-audit # Build release APK and copy it to audit folder
 make build-appbundle         # Build Android App Bundle
 make build-ios               # Build iOS app
 make clean                   # Remove generated build files

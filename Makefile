@@ -3,7 +3,8 @@ ARGS ?=
 
 .DEFAULT_GOAL := help
 .PHONY: all help doctor pub-get run analyze format format-check test \
-	build-apk build-appbundle build-ios clean download-assets
+	build-apk build-apk-release-audit build-appbundle build-ios clean \
+	download-assets
 
 all: help
 
@@ -17,6 +18,7 @@ help:
 	@echo "  format-check    Check Dart formatting without changing files"
 	@echo "  test            Run Flutter tests"
 	@echo "  build-apk       Build an Android APK"
+	@echo "  build-apk-release-audit Build a release APK and copy it to the audit folder"
 	@echo "  build-appbundle Build an Android app bundle"
 	@echo "  build-ios       Build the iOS app"
 	@echo "  clean           Remove generated build files"
@@ -45,6 +47,10 @@ test:
 
 build-apk:
 	$(FLUTTER) build apk $(ARGS)
+
+build-apk-release-audit:
+	flutter build apk --release && \
+	cp build/app/outputs/flutter-apk/app-release.apk sodalis-security-audit/01-targets/
 
 build-appbundle:
 	$(FLUTTER) build appbundle $(ARGS)
