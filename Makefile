@@ -1,70 +1,38 @@
-FLUTTER ?= flutter
 ARGS ?=
+MOBILE_MAKE := $(MAKE) -C mobile
 
 .DEFAULT_GOAL := help
-.PHONY: all help doctor pub-get run analyze format format-check test \
+.PHONY: help mobile-help doctor pub-get run analyze format format-check test \
 	build-apk build-apk-release-audit build-appbundle build-ios clean \
-	download-assets
-
-all: help
+	download-assets restart admin-install admin-frontend-dev \
+	admin-backend-dev admin-frontend-build admin-backend-test
 
 help:
-	@echo "Available targets:"
-	@echo "  doctor          Check the Flutter development environment"
-	@echo "  pub-get         Install project dependencies"
-	@echo "  run             Run the app (pass options with ARGS='...')"
-	@echo "  analyze         Run Flutter static analysis"
-	@echo "  format          Format Dart source files"
-	@echo "  format-check    Check Dart formatting without changing files"
-	@echo "  test            Run Flutter tests"
-	@echo "  build-apk       Build an Android APK"
-	@echo "  build-apk-release-audit Build a release APK and copy it to the audit folder"
-	@echo "  build-appbundle Build an Android app bundle"
-	@echo "  build-ios       Build the iOS app"
-	@echo "  clean           Remove generated build files"
-	@echo "  download-assets Download and convert exported Figma images"
+	@echo "Mobile targets (existing shortcuts): doctor, pub-get, run, analyze,"
+	@echo "  format, format-check, test, build-apk, build-apk-release-audit,"
+	@echo "  build-appbundle, build-ios, clean, download-assets, restart"
+	@echo "Admin targets: admin-install, admin-frontend-dev, admin-backend-dev,"
+	@echo "  admin-frontend-build, admin-backend-test"
 
-doctor:
-	$(FLUTTER) doctor
+mobile-help:
+	$(MOBILE_MAKE) help
 
-pub-get:
-	$(FLUTTER) pub get
+doctor pub-get run analyze format format-check test build-apk \
+build-apk-release-audit build-appbundle build-ios clean download-assets restart:
+	$(MOBILE_MAKE) $@ ARGS="$(ARGS)"
 
-run:
-	$(FLUTTER) run $(ARGS)
+admin-install:
+	npm ci --prefix admin
+	npm ci --prefix admin/backend
 
-analyze:
-	$(FLUTTER) analyze $(ARGS)
+admin-frontend-dev:
+	npm --prefix admin run dev
 
-format:
-	dart format lib
+admin-backend-dev:
+	npm --prefix admin/backend run dev
 
-format-check:
-	dart format --output=none --set-exit-if-changed lib
+admin-frontend-build:
+	npm --prefix admin run build
 
-test:
-	$(FLUTTER) test $(ARGS)
-
-build-apk:
-	$(FLUTTER) build apk $(ARGS)
-
-build-apk-release-audit:
-	flutter build apk --release && \
-	cp build/app/outputs/flutter-apk/app-release.apk sodalis-security-audit/01-targets/
-
-build-appbundle:
-	$(FLUTTER) build appbundle $(ARGS)
-
-build-ios:
-	$(FLUTTER) build ios $(ARGS)
-
-clean:
-	$(FLUTTER) clean
-
-download-assets:
-	bash tool/download_figma_assets.sh
-
-restart:
-	$(FLUTTER) clean
-	$(FLUTTER) pub get	
-
+admin-backend-test:
+	npm --prefix admin/backend test
