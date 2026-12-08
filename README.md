@@ -1,5 +1,16 @@
 # SODALIS Platform
 
+## About SODALIS
+
+SODALIS is a student-focused microfinance platform that connects borrowers
+seeking education-related loans with investors who can fund eligible
+applications. Borrowers can submit applications and track their status, while
+investors can explore loan opportunities and monitor their portfolios. An
+AI-scoring service supports application assessment, and administrators use the
+admin dashboard to review users and loan applications.
+
+## Repository components
+
 This repository contains the SODALIS mobile app and its admin dashboard:
 
 - [`mobile/`](./mobile/): Flutter app for borrowers and investors. See
