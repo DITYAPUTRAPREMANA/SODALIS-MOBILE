@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:myapp/core/services/xendit_gateway_service.dart';
 import 'package:myapp/core/widgets/widgets.dart';
 import 'package:myapp/features/borrower/models/borrower_loan_model.dart';
 import 'package:myapp/features/borrower/services/borrower_service.dart';
+import 'package:myapp/routes/app_router.dart';
 
 class ApplicationStatusScreen extends StatefulWidget {
   const ApplicationStatusScreen({super.key, required this.loanId});
@@ -38,6 +40,23 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     setState(() {
       _future = _load();
     });
+  }
+
+  Future<void> _refreshStatus() async {
+    final future = _load();
+    setState(() {
+      _future = future;
+    });
+
+    try {
+      final data = await future;
+      if (!mounted) return;
+      if (data.loan.status.toLowerCase() == 'approved_disburse') {
+        context.go(AppRoutes.borrowerDashboard);
+      }
+    } catch (error) {
+      if (mounted) showInfo(context, 'Gagal memperbarui status: $error');
+    }
   }
 
   Future<void> _triggerDisbursement() async {
@@ -198,7 +217,7 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
                           ],
                           const SizedBox(height: 16),
                           OutlinedButton.icon(
-                            onPressed: _reload,
+                            onPressed: _refreshStatus,
                             icon: const Icon(Icons.refresh),
                             label: const Text('Refresh status'),
                           ),

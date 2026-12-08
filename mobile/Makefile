@@ -1,5 +1,7 @@
 FLUTTER ?= flutter
 ARGS ?=
+DART_DEFINE_FILE ?= .env
+DART_DEFINE_ARGS = --dart-define-from-file=$(DART_DEFINE_FILE)
 
 .DEFAULT_GOAL := help
 .PHONY: all help doctor pub-get run analyze format format-check test \
@@ -12,7 +14,7 @@ help:
 	@echo "Available targets:"
 	@echo "  doctor          Check the Flutter development environment"
 	@echo "  pub-get         Install project dependencies"
-	@echo "  run             Run the app (pass options with ARGS='...')"
+	@echo "  run             Run the app using $(DART_DEFINE_FILE)"
 	@echo "  analyze         Run Flutter static analysis"
 	@echo "  format          Format Dart source files"
 	@echo "  format-check    Check Dart formatting without changing files"
@@ -31,7 +33,7 @@ pub-get:
 	$(FLUTTER) pub get
 
 run:
-	$(FLUTTER) run $(ARGS)
+	$(FLUTTER) run $(DART_DEFINE_ARGS) $(ARGS)
 
 analyze:
 	$(FLUTTER) analyze $(ARGS)
@@ -46,18 +48,18 @@ test:
 	$(FLUTTER) test $(ARGS)
 
 build-apk:
-	$(FLUTTER) build apk $(ARGS)
+	$(FLUTTER) build apk $(DART_DEFINE_ARGS) $(ARGS)
 
 build-apk-release-audit:
-	flutter build apk --release && \
+	$(FLUTTER) build apk --release $(DART_DEFINE_ARGS) $(ARGS) && \
 	mkdir -p ../sodalis-security-audit/01-targets && \
 	cp build/app/outputs/flutter-apk/app-release.apk ../sodalis-security-audit/01-targets/
 
 build-appbundle:
-	$(FLUTTER) build appbundle $(ARGS)
+	$(FLUTTER) build appbundle $(DART_DEFINE_ARGS) $(ARGS)
 
 build-ios:
-	$(FLUTTER) build ios $(ARGS)
+	$(FLUTTER) build ios $(DART_DEFINE_ARGS) $(ARGS)
 
 clean:
 	$(FLUTTER) clean

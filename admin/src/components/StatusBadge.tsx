@@ -5,5 +5,5 @@ const labels: Record<string, string> = {
   disbursed: "Disbursed", info: "Info", warning: "Warning", critical: "Critical",
 };
 export function StatusBadge({ status }: { status: Status }) {
-  return <span className={`status-badge status-${status}`}>{labels[status] ?? status.replaceAll("_", " ")}</span>;
+  return <span className={`status-badge status-${status}`}>{labels[status] ?? status.replace(/_/g, " ")}</span>;
 }

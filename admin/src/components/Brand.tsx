@@ -1,5 +1,3 @@
-import React from "react";
-
 type BrandProps = { variant?: "sidebar" | "login" };
 
 export function Brand({ variant = "sidebar" }: BrandProps) {

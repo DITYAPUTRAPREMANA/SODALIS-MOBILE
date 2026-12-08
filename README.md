@@ -18,6 +18,10 @@ This repository contains the SODALIS mobile app and its admin dashboard:
 
 ## Mobile app
 
+Before the first run, copy `mobile/.env.example` to `mobile/.env` and set the
+mobile app's Supabase publishable/anon key and AI scoring URL. The local
+`.env` file is ignored by Git.
+
 ```sh
 make mobile-help
 make pub-get

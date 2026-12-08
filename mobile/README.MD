@@ -73,22 +73,28 @@ make pub-get
 make run
 ```
 
-To supply runtime configuration with Make, keep the full `ARGS` value quoted.
-Replace the example values with your own project credentials and current
-FastAPI/ngrok origin:
+Copy the example environment file once, then replace its placeholders with
+your project values:
 
 ```sh
-make run ARGS="--dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY --dart-define=AI_SCORING_BASE_URL=https://YOUR_SCORING_HOST"
+cp mobile/.env.example mobile/.env
 ```
 
-Or run Flutter directly:
+From the repository root, run the app without repeating configuration flags:
 
 ```sh
-flutter run \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY \
-  --dart-define=AI_SCORING_BASE_URL=https://YOUR_SCORING_HOST
+make run
 ```
+
+The mobile Makefile loads `mobile/.env` for `run` and build targets. When
+running Flutter directly from `mobile/`, use:
+
+```sh
+flutter run --dart-define-from-file=.env
+```
+
+The local `.env` file is ignored by Git; do not commit it. Update
+`AI_SCORING_BASE_URL` whenever your ngrok URL changes.
 
 `AI_SCORING_BASE_URL` must be an HTTP(S) origin only: do not append `/predict`,
 another path, query parameters, or a trailing endpoint. The app adds `/predict`
@@ -96,11 +102,10 @@ when it sends a scoring request. If the scoring server is not running or its
 URL is unavailable, AI scoring and loan application submission will fail, but
 the app can still start.
 
-The app currently has default Supabase configuration in
-`lib/core/supabase_config.dart`. Runtime `--dart-define` values can override
-those defaults. Do not put service-role keys, payment-provider secrets, or
-other private credentials in the Flutter app or this README. Treat the
-publishable/anon key as public and secure database access with Supabase RLS.
+Flutter compiles these values into the app. Do not put service-role keys,
+payment-provider secrets, or other private credentials in the Flutter app or
+this README. Treat the publishable/anon key as public and secure database
+access with Supabase RLS.
 
 ## Supabase setup
 
