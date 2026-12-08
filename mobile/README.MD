@@ -7,13 +7,11 @@ application data, and can request an AI credit assessment from a FastAPI model.
 ## Main features
 
 - Email OTP authentication, password recovery, and role-based navigation.
-- Borrower registration and KYC document upload to Supabase Storage.
-- Loan application form with AI scoring through the model's `POST /predict`
-  endpoint.
-- Borrower loan status, installment schedule, and payment screens.
-- Investor loan marketplace, funding, portfolio, and return history.
-- Supabase RPC `fund_loan` records investor funding and updates the loan in one
-  database transaction.
+- Borrower and investor profiles with bank selection (`BankDropdown`) and account management.
+- Borrower and investor KYC registration and document upload to Supabase Storage (`kyc-documents`) with retry handling.
+- Loan application form with AI credit scoring through the model's `POST /predict` endpoint.
+- Borrower loan status, disbursement tracking, installment schedules, and Xendit checkout flows (VA, QRIS, e-wallet) with 10% overdue fee handling.
+- Investor loan marketplace, atomic funding via Supabase RPC `fund_loan`, portfolio tracking, ledger history, and manual withdrawal requests.
 
 > The AI service returns an eligibility status, credit score, and explanation.
 > It does not create installment schedules or process payments.
@@ -22,15 +20,16 @@ application data, and can request an AI credit assessment from a FastAPI model.
 
 ```text
 lib/
-  core/                   Shared configuration, theme, services, and widgets
+  core/                   Shared configuration, theme, widgets, bank utils, and Xendit gateway client
   features/
     ai_scoring/           FastAPI request/response models and client
     auth/                 Authentication screens and service
-    borrower/             Borrower screens, models, and Supabase service
-    investor/             Investor screens, models, and widgets
-    kyc/                  Registration and KYC document upload
-  routes/                 GoRouter configuration
-supabase/                 SQL schema and investor RPC/policies
+    borrower/             Borrower screens, profile, models, and Supabase service
+    investor/             Investor marketplace, portfolio, ledger/withdrawals, profile, and service
+    kyc/                  Registration and KYC document upload with retry
+  routes/                 GoRouter configuration with auth & verification guards
+supabase/                 SQL schemas, RLS policies, RPCs, and Deno Edge Functions
+  functions/              create-payment, create-disbursement, create-payout, xendit-webhook, mark-overdue
 assets/images/            App image assets
 Makefile                  Common Flutter development commands
 ```
@@ -114,10 +113,14 @@ access with Supabase RLS.
    installment tables.
 3. Review and apply `supabase/investor_schema.sql` for investor profiles,
    investments, returns, and the `fund_loan` RPC.
-4. Create the Storage bucket configured as `SUPABASE_KYC_BUCKET` (defaults to
+4. Review and apply `supabase/payment_gateway_schema.sql` for `payments`,
+   `disbursements`, `payouts`, `ledger_entries`, `webhook_events`, the
+   `investor_balances` view, late-fee (`10%`) rules, and strict RLS/column grants.
+5. Create the Storage bucket configured as `SUPABASE_KYC_BUCKET` (defaults to
    `kyc-documents`) and configure suitable upload/read policies.
-5. If using the payment or disbursement features, deploy and configure the
-   corresponding Supabase Edge Functions used by the app.
+6. Deploy and configure the Supabase Edge Functions in `supabase/functions/`
+   (`create-payment`, `create-disbursement`, `create-payout`, `xendit-webhook`,
+   `mark-overdue`) following `supabase/PAYMENT_GATEWAY_SETUP.md`.
 
 **Security note:** the checked-in SQL includes development/demo data and
 permissive policies (including policies with `USING (true)`). Do not apply those
