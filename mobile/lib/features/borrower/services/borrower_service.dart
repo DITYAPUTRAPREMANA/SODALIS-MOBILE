@@ -77,6 +77,13 @@ class BorrowerService extends ChangeNotifier {
     final monthlyInstallment = (totalAmount / application.tenorMonths).round();
     final loanCode = 'SDL-${DateTime.now().toUtc().microsecondsSinceEpoch}';
 
+    final roundedScore = aiScore.round();
+    final riskTier = roundedScore >= 740
+        ? 'TIER 1 • LOW RISK'
+        : roundedScore >= 670
+        ? 'TIER 2 • MODERATE RISK'
+        : 'TIER 3 • HIGH RISK';
+
     final row = await _client
         .from('loans')
         .insert({
@@ -89,7 +96,8 @@ class BorrowerService extends ChangeNotifier {
           'interest_amount': interestAmount,
           'total_amount': totalAmount,
           'monthly_installment': monthlyInstallment,
-          'ai_score': aiScore.round(),
+          'ai_score': roundedScore,
+          'risk_tier': riskTier,
           'status': 'pending',
           'funded_amount': 0,
           'repaid_amount': 0,

@@ -3,6 +3,7 @@ class InvestorLoanModel {
     required this.id,
     required this.loanCode,
     required this.borrowerAlias,
+    this.borrowerName = '',
     required this.major,
     required this.amount,
     required this.tenorMonths,
@@ -15,6 +16,7 @@ class InvestorLoanModel {
   final String id;
   final String loanCode;
   final String borrowerAlias;
+  final String borrowerName;
   final String major;
   final int amount;
   final int tenorMonths;
@@ -29,6 +31,7 @@ class InvestorLoanModel {
       id: _requiredString(json, 'id'),
       loanCode: loanCode,
       borrowerAlias: 'Applicant ${loanCode.split('-').last}',
+      borrowerName: (json['borrower_name'] as String?)?.trim() ?? '',
       major: _requiredString(json, 'major'),
       amount: _requiredInt(json, 'amount'),
       tenorMonths: _requiredInt(json, 'tenor_months'),

@@ -5,7 +5,42 @@ import type { AdminUser, ApiList, AuditLog, DashboardResponse, LoanApplication, 
 type BackendPage<T> = { items: T[]; pagination?: { page: number; limit: number; total: number; totalPages: number }; kpi?: Record<string, number> };
 const toAdmin = (a: any): AdminUser => ({ id: a.id || a.username || a.email, fullName: a.fullName || a.username || "Administrator", email: a.email || "", role: a.role || "admin" });
 const toUser = (u: any): UserRegistration => ({ id: u.id, fullName: u.full_name || u.fullName || "—", email: u.email || "", registeredAt: u.created_at || u.registeredAt || "", role: u.role || "borrower", verificationStatus: u.is_verified ? "verified" : "pending", accountStatus: u.is_verified ? "active" : "pending" });
-const toLoan = (l: any): LoanApplication => ({ id: l.id, applicantName: l.borrower_name || l.applicantName || "—", studentId: l.borrower_id, requestedAmount: Number(l.amount ?? l.requestedAmount ?? 0), purpose: l.purpose || "—", submittedAt: l.created_at || l.submittedAt || "", status: l.status === "approved_disburse" ? "approved" : l.status === "docs_requested" ? "under_review" : l.status === "disbursed" ? "disbursed" : l.status || "pending" });
+const deriveRiskTier = (score: number | null, rawTier?: string | null): string | null => {
+  if (rawTier && String(rawTier).trim()) return String(rawTier).trim();
+  if (score == null) return null;
+  if (score >= 740) return "TIER 1 • LOW RISK";
+  if (score >= 670) return "TIER 2 • MODERATE RISK";
+  return "TIER 3 • HIGH RISK";
+};
+const toLoan = (l: any): LoanApplication => {
+  const aiScore = l.ai_score != null && Number.isFinite(Number(l.ai_score)) ? Number(l.ai_score) : l.aiScore != null && Number.isFinite(Number(l.aiScore)) ? Number(l.aiScore) : null;
+  const rawStatus = String(l.status || "pending").toLowerCase();
+  const normalizedStatus: LoanApplication["status"] =
+    rawStatus === "approved_disburse" || rawStatus === "approved"
+      ? "approved"
+      : rawStatus === "docs_requested" || rawStatus === "under_review"
+      ? "under_review"
+      : rawStatus === "disbursed" || rawStatus === "active" || rawStatus === "funded" || rawStatus === "paid"
+      ? "disbursed"
+      : rawStatus === "rejected"
+      ? "rejected"
+      : "pending";
+  return {
+    id: l.id,
+    loanCode: l.loan_code || l.loanCode || undefined,
+    applicantName: l.borrower_name || l.applicantName || "—",
+    studentId: l.borrower_id,
+    major: l.major || undefined,
+    tenorMonths: l.tenor_months != null ? Number(l.tenor_months) : undefined,
+    gpa: l.gpa != null && Number.isFinite(Number(l.gpa)) ? Number(l.gpa) : null,
+    aiScore,
+    riskTier: deriveRiskTier(aiScore, l.risk_tier ?? l.riskTier),
+    requestedAmount: Number(l.amount ?? l.requestedAmount ?? 0),
+    purpose: l.purpose || "—",
+    submittedAt: l.created_at || l.submittedAt || "",
+    status: normalizedStatus,
+  };
+};
 const toPage = <T, U>(r: BackendPage<T>, map: (v:T)=>U): ApiList<U> => ({ items: (r.items || []).map(map), total: r.pagination?.total ?? r.items?.length ?? 0, page: r.pagination?.page ?? 1, pageSize: r.pagination?.limit ?? 10 });
 
 export const adminService = {

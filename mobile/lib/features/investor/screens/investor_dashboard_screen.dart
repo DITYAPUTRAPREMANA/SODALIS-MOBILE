@@ -81,7 +81,12 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
             'dependents,ai_score,risk_tier,status,funded_amount,repaid_amount,'
             'repaid_installments,created_at,updated_at',
           )
-          .eq('status', 'pending')
+          .inFilter('status', [
+            'pending',
+            'under_review',
+            'approved',
+            'approved_disburse',
+          ])
           .not('ai_score', 'is', null)
           .order('created_at', ascending: false);
       final investmentRows = await client
@@ -119,6 +124,7 @@ class _InvestorDashboardScreenState extends State<InvestorDashboardScreen> {
             .map(
               (row) => MarketplaceLoan.fromJson(Map<String, dynamic>.from(row)),
             )
+            .where((loan) => loan.isOpen)
             .toList(growable: false);
         _investments = investmentRows
             .map((row) => Investment.fromJson(Map<String, dynamic>.from(row)))

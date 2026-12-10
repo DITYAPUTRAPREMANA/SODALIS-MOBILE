@@ -8,31 +8,255 @@ import { StatusBadge } from "../components/StatusBadge";
 import { adminService } from "../services/adminService";
 import type { ApiList, LoanApplication } from "../types";
 
-const money=(n:number)=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n);
+const money = (n: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(n);
+
+function scoreToneClass(score?: number | null): string {
+  if (score == null) return "";
+  if (score >= 740) return "status-approved";
+  if (score >= 670) return "status-warning";
+  return "status-rejected";
+}
+
 export function LoanApplications() {
-  const [result,setResult]=useState<ApiList<LoanApplication>|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
-  const [page,setPage]=useState(1);const [search,setSearch]=useState("");const [status,setStatus]=useState("");
-  const [selected,setSelected]=useState<LoanApplication|null>(null);const [busy,setBusy]=useState(false);
-  async function load(){setLoading(true);setError("");const p=new URLSearchParams({page:String(page),pageSize:"10"});if(search.trim())p.set("search",search.trim());if(status)p.set("status",status);try{setResult(await adminService.loans(p));}catch(e){setError(e instanceof Error?e.message:"Gagal memuat pengajuan pinjaman.");}finally{setLoading(false);}}
-  useEffect(()=>{void load();},[page,status]);
-  async function update(next:"approved"|"rejected"|"under_review"){if(!selected)return;setBusy(true);try{await adminService.updateLoanStatus(selected.id,next);setSelected(null);await load();}catch(e){setError(e instanceof Error?e.message:"Status pinjaman gagal diperbarui.");}finally{setBusy(false);}}
-  const columns:Column<LoanApplication>[]=[
-    {header:"APPLICATION ID",render:r=><b className="mono">{r.id}</b>},
-    {header:"APPLICANT",render:r=><div className="person-cell"><div className="mini-avatar">{r.applicantName.slice(0,1).toUpperCase()}</div><div><b>{r.applicantName}</b><span>{r.studentId??"Student applicant"}</span></div></div>},
-    {header:"REQUESTED AMOUNT",render:r=><b>{money(r.requestedAmount)}</b>},
-    {header:"PURPOSE",render:r=><span className="truncate-cell">{r.purpose}</span>},
-    {header:"SUBMITTED",render:r=>new Date(r.submittedAt).toLocaleDateString("id-ID")},
-    {header:"STATUS",render:r=><StatusBadge status={r.status}/>},
-    {header:"DETAIL",render:r=><button className="view-button" onClick={()=>setSelected(r)}><Eye size={15}/> View</button>},
+  const [result, setResult] = useState<ApiList<LoanApplication> | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [selected, setSelected] = useState<LoanApplication | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    const p = new URLSearchParams({ page: String(page), pageSize: "10" });
+    if (search.trim()) p.set("search", search.trim());
+    if (status) p.set("status", status);
+    try {
+      setResult(await adminService.loans(p));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal memuat pengajuan pinjaman.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, [page, status]);
+
+  async function update(next: "approved" | "rejected" | "under_review") {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await adminService.updateLoanStatus(selected.id, next);
+      setSelected(null);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Status pinjaman gagal diperbarui.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const columns: Column<LoanApplication>[] = [
+    {
+      header: "APPLICATION ID",
+      render: (r) => <b className="mono">{r.loanCode ?? r.id}</b>,
+    },
+    {
+      header: "APPLICANT",
+      render: (r) => (
+        <div className="person-cell">
+          <div className="mini-avatar">{r.applicantName.slice(0, 1).toUpperCase()}</div>
+          <div>
+            <b>{r.applicantName}</b>
+            <span>{r.major ?? r.studentId ?? "Student applicant"}</span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      header: "REQUESTED AMOUNT",
+      render: (r) => <b>{money(r.requestedAmount)}</b>,
+    },
+    {
+      header: "AI CREDIT SCORE",
+      render: (r) =>
+        r.aiScore != null ? (
+          <div className="person-cell">
+            <span className={`status-badge ${scoreToneClass(r.aiScore)}`}>
+              {r.aiScore} / 850
+            </span>
+            {r.riskTier ? <span>{r.riskTier}</span> : null}
+          </div>
+        ) : (
+          <span className="status-badge">Unscored</span>
+        ),
+    },
+    {
+      header: "PURPOSE",
+      render: (r) => <span className="truncate-cell">{r.purpose}</span>,
+    },
+    {
+      header: "SUBMITTED",
+      render: (r) => new Date(r.submittedAt).toLocaleDateString("id-ID"),
+    },
+    {
+      header: "STATUS",
+      render: (r) => <StatusBadge status={r.status} />,
+    },
+    {
+      header: "DETAIL",
+      render: (r) => (
+        <button className="view-button" onClick={() => setSelected(r)}>
+          <Eye size={15} /> View
+        </button>
+      ),
+    },
   ];
-  return <><PageHeader title="Loan applications" description="Review student financing requests and manage underwriting decisions."/>
-    <section className="panel"><div className="toolbar"><label className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==="Enter"&&void load()} placeholder="Search applicant or application ID"/></label>
-      <select value={status} onChange={e=>{setPage(1);setStatus(e.target.value);}}><option value="">All application statuses</option>{["pending","under_review","approved","rejected","disbursed"].map(s=><option key={s} value={s}>{s.replace("_"," ")}</option>)}</select><button className="secondary-button" onClick={()=>void load()}>Search</button></div>
-      {loading?<LoadingState/>:error?<ErrorState message={error} onRetry={load}/>:result?.items.length?<><DataTable rows={result.items} columns={columns}/><Pagination page={result.page} pageSize={result.pageSize} total={result.total} onPageChange={setPage}/></>:<EmptyState label="Belum ada pengajuan pinjaman yang sesuai."/>}
-    </section>
-    {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="modal-card" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="eyebrow">APPLICATION DETAILS</span><h3>{selected.id}</h3></div><button className="close-button" onClick={()=>setSelected(null)}>×</button></div>
-      <div className="detail-grid"><div><span>Applicant</span><b>{selected.applicantName}</b></div><div><span>Student ID</span><b>{selected.studentId??"—"}</b></div><div><span>Requested amount</span><b>{money(selected.requestedAmount)}</b></div><div><span>Submitted</span><b>{new Date(selected.submittedAt).toLocaleString("id-ID")}</b></div><div className="detail-wide"><span>Purpose</span><b>{selected.purpose}</b></div><div><span>Current status</span><StatusBadge status={selected.status}/></div></div>
-      {selected.status==="pending"||selected.status==="under_review"?<div className="modal-actions"><button className="secondary-button" disabled={busy} onClick={()=>void update("under_review")}>Mark under review</button><button className="danger-button" disabled={busy} onClick={()=>void update("rejected")}>Reject</button><button className="primary-button" disabled={busy} onClick={()=>void update("approved")}>Approve application</button></div>:null}
-    </div></div>}
-  </>;
+
+  return (
+    <>
+      <PageHeader
+        title="Loan applications"
+        description="Review student financing requests, AI credit assessments, and manage underwriting decisions."
+      />
+      <section className="panel">
+        <div className="toolbar">
+          <label className="search-field">
+            <Search size={16} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void load()}
+              placeholder="Search applicant or application ID"
+            />
+          </label>
+          <select
+            value={status}
+            onChange={(e) => {
+              setPage(1);
+              setStatus(e.target.value);
+            }}
+          >
+            <option value="">All application statuses</option>
+            {["pending", "under_review", "approved", "rejected", "disbursed"].map((s) => (
+              <option key={s} value={s}>
+                {s.replace("_", " ")}
+              </option>
+            ))}
+          </select>
+          <button className="secondary-button" onClick={() => void load()}>
+            Search
+          </button>
+        </div>
+        {loading ? (
+          <LoadingState />
+        ) : error ? (
+          <ErrorState message={error} onRetry={load} />
+        ) : result?.items.length ? (
+          <>
+            <DataTable rows={result.items} columns={columns} />
+            <Pagination
+              page={result.page}
+              pageSize={result.pageSize}
+              total={result.total}
+              onPageChange={setPage}
+            />
+          </>
+        ) : (
+          <EmptyState label="Belum ada pengajuan pinjaman yang sesuai." />
+        )}
+      </section>
+      {selected && (
+        <div className="modal-backdrop" onClick={() => setSelected(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-heading">
+              <div>
+                <span className="eyebrow">APPLICATION DETAILS</span>
+                <h3>{selected.loanCode ?? selected.id}</h3>
+              </div>
+              <button className="close-button" onClick={() => setSelected(null)}>
+                ×
+              </button>
+            </div>
+            <div className="detail-grid">
+              <div>
+                <span>Applicant</span>
+                <b>{selected.applicantName}</b>
+              </div>
+              <div>
+                <span>Major / GPA</span>
+                <b>
+                  {selected.major ?? "—"}
+                  {selected.gpa != null ? ` (GPA ${selected.gpa.toFixed(2)})` : ""}
+                </b>
+              </div>
+              <div>
+                <span>Requested amount</span>
+                <b>
+                  {money(selected.requestedAmount)}
+                  {selected.tenorMonths != null ? ` · ${selected.tenorMonths} mo` : ""}
+                </b>
+              </div>
+              <div>
+                <span>Submitted</span>
+                <b>{new Date(selected.submittedAt).toLocaleString("id-ID")}</b>
+              </div>
+              <div>
+                <span>AI Credit Score</span>
+                <b>
+                  {selected.aiScore != null ? `${selected.aiScore} / 850` : "Unscored"}
+                </b>
+              </div>
+              <div>
+                <span>AI Risk Tier</span>
+                <b>{selected.riskTier ?? "—"}</b>
+              </div>
+              <div className="detail-wide">
+                <span>Purpose</span>
+                <b>{selected.purpose}</b>
+              </div>
+              <div>
+                <span>Current status</span>
+                <StatusBadge status={selected.status} />
+              </div>
+            </div>
+            {selected.status === "pending" || selected.status === "under_review" ? (
+              <div className="modal-actions">
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() => void update("under_review")}
+                >
+                  Mark under review
+                </button>
+                <button
+                  className="danger-button"
+                  disabled={busy}
+                  onClick={() => void update("rejected")}
+                >
+                  Reject
+                </button>
+                <button
+                  className="primary-button"
+                  disabled={busy}
+                  onClick={() => void update("approved")}
+                >
+                  Approve application
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </>
+  );
 }

@@ -34,8 +34,14 @@ export type UserRegistration = {
 
 export type LoanApplication = {
   id: string;
+  loanCode?: string;
   applicantName: string;
   studentId?: string;
+  major?: string;
+  tenorMonths?: number;
+  gpa?: number | null;
+  aiScore?: number | null;
+  riskTier?: string | null;
   requestedAmount: number;
   purpose: string;
   submittedAt: string;
